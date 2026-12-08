@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>First Spike — Run a Brain-Computer Interface Startup</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#f4f6fb;--fg:#0f1830;--mut:#51607f;--card:#fff;--ac:#0a8f7a;--ln:#d5dbe8;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0a0f1e;--fg:#e8ecf7;--mut:#93a0bd;--card:#131b33;--ac:#2fe0c0;--ln:#26314f;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0a0f1e;--fg:#e8ecf7;--mut:#93a0bd;--card:#131b33;--ac:#2fe0c0;--ln:#26314f;color-scheme:dark}
+html{scroll-behavior:smooth;scroll-padding-top:60px}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:system-ui,-apple-system,"Segoe UI",sans-serif;line-height:1.65}
+nav{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--bg);border-bottom:1px solid var(--ln);display:flex;gap:6px;flex-wrap:wrap;justify-content:center;padding:10px}
+nav a{color:var(--fg);text-decoration:none;font-size:14px;padding:6px 14px;border:1px solid var(--ln);border-radius:20px}
+nav a:hover{border-color:var(--ac);color:var(--ac)}
+header{text-align:center;padding:48px 20px 24px;max-width:760px;margin:0 auto}
+header h1{font-size:clamp(30px,6vw,46px);margin:0 0 10px;letter-spacing:-.02em}
+header p{color:var(--mut);font-size:17px;margin:0}
+section{max-width:980px;margin:0 auto;padding:28px 18px}
+h2{font-size:24px;margin:0 0 6px}
+.sub{color:var(--mut);margin:0 0 16px;font-size:15px}.sub a{color:var(--ac)}
+.frame{width:100%;border:1px solid var(--ln);border-radius:12px;background:var(--card);display:block}
+#vid{aspect-ratio:16/9;max-height:80vh}
+#simwrap{position:relative}
+#sim{height:86vh;min-height:520px}
+#simwrap.full{position:fixed;inset:0;z-index:20;background:var(--bg);padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px)}
+#simwrap.full #sim{height:100%;border-radius:0;border:0}
+.btn{font:inherit;font-size:14px;cursor:pointer;background:var(--ac);color:#04231d;border:0;border-radius:8px;padding:8px 16px;margin:0 0 10px;font-weight:600}
+#simwrap.full .btn{position:absolute;top:calc(env(safe-area-inset-top,0px) + 8px);right:10px;z-index:21;margin:0}
+article{background:var(--card);border:1px solid var(--ln);border-radius:12px;padding:8px 26px 22px}
+article h1{font-size:26px;line-height:1.25;margin:22px 0 4px}article h2{margin:30px 0 6px;font-size:21px;color:var(--ac)}article h3{margin:24px 0 6px;font-size:18px}article a{color:var(--ac)}article td,article th{min-width:120px}
+article p,article li{font-size:16px}
+article ul,article ol{padding-left:22px}
+.tw{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14.5px;min-width:520px}
+th,td{border:1px solid var(--ln);padding:8px 10px;text-align:left;vertical-align:top}
+th{background:var(--bg)}
+footer{text-align:center;color:var(--mut);font-size:13px;padding:30px 18px 40px}
+</style></head><body>
+<nav><a href="#video">Intro video</a><a href="#simulation">Simulation</a></nav>
+<header><h1>First Spike</h1><p>You are the lead research engineer at a new brain-computer interface startup. Every choice from the first design decision to commercial launch has a cost.</p></header>
+
+<section id="video"><h2>1 · Intro video</h2><p class="sub">A short walkthrough of what the simulation is and how to play it. <a href="video.html">Open on its own</a></p>
+<iframe id="vid" class="frame" title="First Spike intro video" sandbox="allow-scripts allow-same-origin" src="video.html"></iframe></section>
+
+<section id="simulation"><h2>2 · The simulation</h2><p class="sub">Choose an indication, modality, and team, then take the device through R&amp;D, preclinical work, the FDA, and launch. Random aftershock events can strike after your decisions. <a href="simulation.html">Open on its own</a></p>
+<div id="simwrap"><button class="btn" id="fs" type="button">Full screen</button>
+<iframe id="sim" class="frame" title="First Spike simulation" sandbox="allow-scripts allow-same-origin" src="simulation.html"></iframe></div></section>
+
+
+<footer>First Spike · a learning simulation. Real-company details are drawn from public information and simplified for teaching.</footer>
+<script>
+(function(){var w=document.getElementById('simwrap'),b=document.getElementById('fs');
+b.addEventListener('click',function(){var f=w.classList.toggle('full');b.textContent=f?'Exit full screen':'Full screen';document.body.style.overflow=f?'hidden':'';});})();
+</script>
+</body></html>

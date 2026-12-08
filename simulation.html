@@ -1,0 +1,1439 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FIRST SPIKE — A Brain-Computer Interface Founder's Simulation</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  @property --pct { syntax: '<number>'; inherits: false; initial-value: 50; }
+
+  :root{
+    --bg:#0B1120;
+    --bg-2:#0E1626;
+    --panel:#131C2E;
+    --panel-2:#1A2438;
+    --line:#26324A;
+    --line-soft:#1D2740;
+    --text:#E8EDF5;
+    --text-dim:#8B98B0;
+    --text-faint:#5C6883;
+    --signal:#4FD8C4;
+    --signal-soft:rgba(79,216,196,0.14);
+    --amber:#F5A623;
+    --amber-soft:rgba(245,166,35,0.14);
+    --danger:#E5484D;
+    --danger-soft:rgba(229,72,77,0.14);
+    --font-display:'Space Grotesk',sans-serif;
+    --font-body:'IBM Plex Sans',sans-serif;
+    --font-mono:'IBM Plex Mono',monospace;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:
+      radial-gradient(1200px 600px at 15% -10%, rgba(79,216,196,0.07), transparent 60%),
+      radial-gradient(900px 500px at 100% 0%, rgba(245,166,35,0.05), transparent 55%),
+      var(--bg);
+    color:var(--text);
+    font-family:var(--font-body);
+    -webkit-font-smoothing:antialiased;
+    min-height:100vh;
+  }
+  ::selection{background:var(--signal-soft);color:var(--text);}
+  h1,h2,h3{font-family:var(--font-display);margin:0;letter-spacing:-0.01em;}
+  p{margin:0;}
+  button{font-family:var(--font-body);cursor:pointer;}
+  .mono{font-family:var(--font-mono);}
+
+  a{color:var(--signal);}
+
+  #app{max-width:920px;margin:0 auto;padding:0 20px 80px;}
+
+  /* ---------- VITALS BAR ---------- */
+  .vitals-wrap{
+    position:sticky;top:0;z-index:20;
+    background:rgba(11,17,32,0.92);
+    backdrop-filter:blur(10px);
+    border-bottom:1px solid var(--line);
+  }
+  .vitals-inner{max-width:920px;margin:0 auto;padding:12px 20px;}
+  .vitals-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;gap:12px;flex-wrap:wrap;}
+  .brand{display:flex;align-items:baseline;gap:8px;}
+  .brand .mark{color:var(--signal);font-family:var(--font-mono);font-size:12px;letter-spacing:0.12em;}
+  .brand .name{font-family:var(--font-display);font-weight:600;font-size:15px;}
+  .cash-readout{display:flex;align-items:center;gap:8px;font-family:var(--font-mono);font-size:13px;color:var(--text-dim);}
+  .cash-readout .val{color:var(--text);font-weight:600;}
+  .cash-readout .val.low{color:var(--danger);}
+  .protocol-tag{font-family:var(--font-mono);font-size:11px;color:var(--text-faint);letter-spacing:0.08em;}
+
+  .gauge-row{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;}
+  .gauge{display:flex;flex-direction:column;align-items:center;gap:6px;padding:6px 2px;border-radius:10px;transition:box-shadow .5s ease;}
+  .gauge.pulse{box-shadow:0 0 0 1px var(--signal),0 0 14px 1px var(--signal-soft);}
+  .gauge.pulse.down{box-shadow:0 0 0 1px var(--danger),0 0 14px 1px var(--danger-soft);}
+  .dial{
+    --pct:50;
+    width:40px;height:40px;border-radius:50%;
+    background:conic-gradient(var(--dial-color,var(--signal)) calc(var(--pct)*1%), var(--line) 0);
+    display:flex;align-items:center;justify-content:center;
+    transition:--pct .6s ease, background .6s ease;
+  }
+  .dial-inner{
+    width:30px;height:30px;border-radius:50%;background:var(--bg-2);
+    display:flex;align-items:center;justify-content:center;
+    font-family:var(--font-mono);font-size:10px;font-weight:600;color:var(--text);
+  }
+  .gauge-label{font-family:var(--font-mono);font-size:9px;letter-spacing:0.06em;color:var(--text-faint);text-align:center;text-transform:uppercase;}
+
+  .progress-track{height:3px;background:var(--line-soft);border-radius:2px;margin-top:10px;overflow:hidden;}
+  .progress-fill{height:100%;background:linear-gradient(90deg,var(--signal),var(--amber));transition:width .5s ease;}
+
+  /* ---------- MAIN STAGE ---------- */
+  .main-stage{padding-top:34px;}
+  .phase-eyebrow{
+    font-family:var(--font-mono);font-size:12px;color:var(--signal);
+    letter-spacing:0.14em;text-transform:uppercase;margin-bottom:10px;
+    display:flex;align-items:center;gap:8px;
+  }
+  .phase-eyebrow::before{content:"";width:16px;height:1px;background:var(--signal);display:inline-block;}
+
+  .step-title{font-size:28px;line-height:1.2;margin-bottom:14px;}
+  .step-card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:26px 26px 22px;margin-bottom:18px;}
+
+  .grounding{
+    display:flex;gap:12px;padding:14px 16px;border-radius:10px;
+    background:var(--panel-2);border-left:2px solid var(--amber);margin-bottom:20px;
+  }
+  .grounding .tag{font-family:var(--font-mono);font-size:10px;color:var(--amber);letter-spacing:0.1em;white-space:nowrap;padding-top:2px;}
+  .grounding .body{font-size:14px;line-height:1.55;color:var(--text-dim);}
+  .grounding .body b, .grounding .body strong{color:var(--text);font-weight:600;}
+
+  .prompt{font-size:16px;line-height:1.5;margin-bottom:20px;color:var(--text);}
+
+  .options{display:flex;flex-direction:column;gap:10px;}
+  .option-card{
+    text-align:left;background:var(--panel-2);border:1px solid var(--line);border-radius:10px;
+    padding:16px 18px;color:var(--text);transition:border-color .2s ease, transform .15s ease, background .2s ease;
+    display:flex;flex-direction:column;gap:6px;
+  }
+  .option-card:hover{border-color:var(--signal);transform:translateY(-1px);background:#182238;}
+  .option-card:focus-visible{outline:2px solid var(--signal);outline-offset:2px;}
+  .option-card .opt-label{font-weight:600;font-size:15px;font-family:var(--font-display);}
+  .option-card .opt-detail{font-size:13.5px;line-height:1.5;color:var(--text-dim);}
+  .option-card .opt-tags{display:flex;gap:6px;flex-wrap:wrap;margin-top:4px;}
+  .opt-tag{font-family:var(--font-mono);font-size:10px;padding:2px 7px;border-radius:20px;letter-spacing:0.04em;}
+  .opt-tag.up{background:var(--signal-soft);color:var(--signal);}
+  .opt-tag.down{background:var(--danger-soft);color:var(--danger);}
+  .opt-tag.cash{background:var(--amber-soft);color:var(--amber);}
+
+  .continue-row{display:flex;justify-content:flex-end;margin-top:6px;}
+  .btn{
+    background:var(--signal);color:#06211D;border:none;border-radius:8px;
+    padding:12px 22px;font-weight:600;font-size:14px;font-family:var(--font-body);
+    transition:transform .15s ease, box-shadow .2s ease;
+  }
+  .btn:hover{transform:translateY(-1px);box-shadow:0 6px 18px rgba(79,216,196,0.25);}
+  .btn.secondary{background:transparent;border:1px solid var(--line);color:var(--text);}
+  .btn.secondary:hover{border-color:var(--text-dim);box-shadow:none;}
+  .btn.danger{background:var(--danger);color:#2A0A0B;}
+  .btn:disabled{opacity:.4;cursor:not-allowed;transform:none;box-shadow:none;}
+
+  .result-panel{background:var(--panel-2);border:1px solid var(--signal);border-radius:10px;padding:18px 20px;margin-top:4px;}
+  .result-panel .r-label{font-family:var(--font-mono);font-size:10px;color:var(--signal);letter-spacing:0.1em;margin-bottom:8px;}
+  .shock-panel{background:var(--danger-soft);border:1px solid var(--danger);border-radius:8px;padding:14px 16px;margin:4px 0 14px;}
+  .shock-panel .s-label{font-family:var(--font-mono);font-size:10px;color:var(--danger);letter-spacing:0.1em;margin-bottom:6px;}
+  .shock-panel .s-title{font-size:14px;font-weight:600;color:var(--text);margin-bottom:6px;}
+  .shock-panel .s-text{font-size:13.5px;line-height:1.55;color:var(--text-dim);margin-bottom:10px;}
+  .shock-panel .s-soft{font-size:12.5px;color:var(--signal);margin-bottom:10px;}
+  .result-panel .r-text{font-size:14px;line-height:1.6;color:var(--text-dim);margin-bottom:12px;}
+  .delta-row{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px;}
+  .delta-chip{font-family:var(--font-mono);font-size:11px;padding:4px 10px;border-radius:20px;border:1px solid var(--line);}
+  .delta-chip.pos{color:var(--signal);border-color:var(--signal);}
+  .delta-chip.neg{color:var(--danger);border-color:var(--danger);}
+
+  /* multiselect (pivots) */
+  .option-card.toggle{cursor:pointer;}
+  .option-card.selected{border-color:var(--signal);background:#152A28;}
+  .option-card.selected .opt-label::after{content:" ✓";color:var(--signal);}
+
+  /* intro */
+  .intro-hero{padding:60px 0 30px;}
+  .intro-hero .kicker{font-family:var(--font-mono);color:var(--signal);letter-spacing:0.16em;font-size:12px;text-transform:uppercase;margin-bottom:18px;}
+  .intro-hero h1{font-size:44px;line-height:1.08;margin-bottom:18px;}
+  .intro-hero .sub{font-size:16px;color:var(--text-dim);line-height:1.6;max-width:640px;margin-bottom:30px;}
+  .trace-svg{width:100%;height:70px;margin:20px 0 30px;}
+  .trace-svg path{fill:none;stroke:var(--signal);stroke-width:1.5;opacity:0.55;}
+  .name-field{width:100%;background:var(--panel-2);border:1px solid var(--line);border-radius:8px;padding:13px 14px;color:var(--text);font-family:var(--font-body);font-size:15px;margin-bottom:18px;}
+  .name-field:focus{outline:none;border-color:var(--signal);}
+  .field-label{font-family:var(--font-mono);font-size:11px;color:var(--text-faint);letter-spacing:0.08em;margin-bottom:8px;display:block;text-transform:uppercase;}
+
+  .log-list{display:flex;flex-direction:column;gap:8px;margin-top:10px;}
+  .log-item{display:flex;justify-content:space-between;gap:14px;padding:10px 0;border-bottom:1px solid var(--line-soft);font-size:13px;}
+  .log-item .lp{color:var(--text-faint);font-family:var(--font-mono);font-size:11px;}
+  .log-item .lc{color:var(--text-dim);text-align:right;}
+
+  /* game over */
+  .gameover{border-color:var(--danger)!important;}
+  .gameover .step-title{color:var(--danger);}
+
+  @media (max-width:640px){
+    .gauge-row{grid-template-columns:repeat(3,1fr);row-gap:14px;}
+    .intro-hero h1{font-size:32px;}
+    .step-title{font-size:22px;}
+    .step-card{padding:20px 18px;}
+    .vitals-top{gap:8px;}
+  }
+
+  @media (prefers-reduced-motion:reduce){
+    *{transition:none!important;animation:none!important;}
+  }
+</style>
+</head>
+<body>
+<div id="app"></div>
+
+<script>
+/* =========================================================================
+   FIRST SPIKE — DATA
+   ========================================================================= */
+
+const SCORE_KEYS = ['scientific','regulatory','safety','ethics','trust','financial'];
+const SCORE_META = {
+  scientific:{label:'SCI', full:'Scientific & Engineering Validity', color:'#4FD8C4',
+    desc:"Whether the device actually works — signal quality, decoding accuracy, biocompatibility, and how reliably it comes off the manufacturing line.",
+    up:"Pushing channel count and decoding sophistication, or investing in proven materials and rigorous preclinical studies.",
+    down:"Cutting corners on preclinical rigor, or picking engineering ambition your team and budget can't cleanly execute."},
+  regulatory:{label:'REG', full:'Regulatory & Clinical Rigor', color:'#7DA6FF',
+    desc:"Your standing with the FDA — how defensible your trial design and data package actually are.",
+    up:"Pre-registering endpoints, pursuing Breakthrough Device Designation, running adequately powered studies.",
+    down:"Rushing a filing on thin data, or skipping steps reviewers expect to see."},
+  safety:{label:'SAFE', full:'Patient / Subject Safety', color:'#5EEAD4',
+    desc:"Real-world harm — adverse events, chronic implant performance, and quality of life for the people actually living with this device.",
+    up:"Choosing better-tolerated materials, investing in quality control, sizing trials to actually catch rare events.",
+    down:"Choosing higher-risk engineering paths without mitigating them, or cutting quality investment to move faster."},
+  ethics:{label:'ETH', full:'Research & Trial Ethics', color:'#B8A6FF',
+    desc:"How the research itself was conducted — animal welfare during preclinical work, informed consent and honesty during human trials.",
+    up:"Investing above minimum in animal welfare, following a staged 3Rs-aligned animal model path, disclosing problems transparently.",
+    down:"Skipping stages to save time, minimizing welfare spend, or choosing to downplay a real problem."},
+  trust:{label:'TRUST', full:'Public Trust & Reputation', color:'#F5A623',
+    desc:"Public and investor confidence — how your marketing claims, PR handling, and crisis response come across.",
+    up:"Making claims that match your evidence, and handling setbacks transparently.",
+    down:"Letting aggressive claims outpace your data, or a crisis response that looks evasive."},
+  financial:{label:'FIN', full:'Financial Runway', color:'#F5D76E',
+    desc:"Cash and fundability — burn rate, revenue, and whether investors keep believing the story.",
+    up:"Landing clean regulatory wins, controlling burn, or landing an early narrow commercial win.",
+    down:"Overspending on R&D relative to progress, or repeatedly needing extra studies and pivots to de-risk problems you created earlier."},
+};
+
+const SETUP_STEPS = [
+  {
+    id:'intro', kind:'intro', phase:'BEFORE YOU START',
+  },
+  {
+    id:'setup_indication', kind:'decision', phase:'SETUP',
+    title:"Choose your target indication",
+    grounding:"Nearly every current BCI company is chasing severe paralysis first — Synchron, Neuralink, Paradromics and Blackrock Neurotech all have active or completed human trials there. Morgan Stanley has valued the broader neurotechnology opportunity in the hundreds of billions, but the four real indication paths carry very different technical and regulatory difficulty.",
+    prompt:"What does your first device treat?",
+    options:[
+      {label:"Paralysis & motor restoration", detail:"ALS, spinal cord injury, stroke. The largest patient population and the most competitive lane — but the FDA has real precedent here (multiple Breakthrough Device designations already granted), so reviewers know what to look for.",
+        effects:{regulatory:6, trust:2, cash:0}, flags:{indication:'motor'}},
+      {label:"Communication for locked-in syndrome", detail:"Decoding attempted speech into text or synthesized voice. Smaller initial population, urgent unmet need, and FDA has been visibly sympathetic — but attempted-speech decoding is a harder signal-processing problem than cursor or limb control.",
+        effects:{ethics:5, scientific:-4, trust:4}, flags:{indication:'speech'}},
+      {label:"Epilepsy monitoring & seizure prediction", detail:"A detection/classification problem rather than a motor-decode problem. Responsive neurostimulation already has a decade of FDA precedent, so this is the best-trodden regulatory path — but it excites investors far less than a 'paralyzed patient walks again' story.",
+        effects:{regulatory:10, financial:-6}, flags:{indication:'epilepsy'}},
+      {label:"Vision restoration (cortical prosthesis)", detail:"Evoking meaningful phosphenes via stimulation is a fundamentally harder problem than recording — you're writing to the brain, not just reading. Fewer precedents, but a magnetic story for press and investors.",
+        effects:{scientific:-8, financial:6, trust:6}, flags:{indication:'vision'}},
+    ]
+  },
+  {
+    id:'setup_modality', kind:'decision', phase:'SETUP',
+    title:"Choose your BCI modality",
+    grounding:"The real field spans a wide spectrum of invasiveness: Synchron's Stentrode reaches the brain through a blood vessel with no craniotomy at all (16 electrodes); Precision Neuroscience places a thin film on the brain's surface under the dura; Neuralink threads flexible electrodes deep into cortex with a purpose-built surgical robot (1,024 channels). Every step toward the neurons buys bandwidth and costs safety margin.",
+    prompt:"How does your device reach the brain?",
+    options:[
+      {label:"Fully invasive, intracortical", detail:"A penetrating microelectrode array placed directly into brain tissue via craniotomy. Highest achievable bandwidth (1,000+ channels is realistic), but the highest foreign-body-response risk and the most scrutinized regulatory pathway.",
+        effects:{scientific:12, safety:-12, regulatory:-4}, flags:{modality:'invasive'}},
+      {label:"Minimally invasive, endovascular", detail:"Delivered via a blood vessel (e.g. the jugular vein) and expanded against the vessel wall near the motor cortex — Synchron's real approach. Dramatically lower surgical risk, but electrodes sit further from neurons, capping you around the teens in channel count.",
+        effects:{safety:16, scientific:-12}, flags:{modality:'endovascular'}},
+      {label:"Epicortical surface array (ECoG)", detail:"A thin film that sits on the cortical surface under the dura, no tissue penetration — Precision Neuroscience's approach. Moderate channel counts, and there's already a real regulatory foothold: a narrow 510(k) exists for short-duration surface use.",
+        effects:{safety:6, regulatory:6}, flags:{modality:'epicortical'}},
+      {label:"Non-invasive (scalp EEG-based)", detail:"Zero surgical risk — but the skull attenuates and blurs the signal so fundamentally that fine motor control is effectively off the table. Realistic for coarse communication or monitoring use cases only.",
+        effects:{safety:22, scientific:-22, regulatory:16}, flags:{modality:'noninvasive'}},
+    ]
+  },
+  {
+    id:'setup_team', kind:'decision', phase:'SETUP',
+    title:"Recruit your founding team",
+    grounding:"Because the regulatory runway on an implanted device is measured in years, not months, serious BCI teams build regulatory and clinical expertise in from day one rather than bolting it on before a submission.",
+    prompt:"Who do you bring on as your first key hire, funded out of your seed round?",
+    options:[
+      {label:"Regulatory affairs lead (ex-FDA reviewer)", detail:"Institutional knowledge of how submissions actually get read. Expensive, but it shapes every study you design from here forward.",
+        effects:{regulatory:14, cash:-0.3}, flags:{hire:'reg'}},
+      {label:"Chip/ASIC design lead (ex-semiconductor industry)", detail:"Your channel count and power budget live or die on custom silicon. Strong hardware hires are scarce and pricey.",
+        effects:{scientific:14, cash:-0.3}, flags:{hire:'chip'}},
+      {label:"Clinical operations lead (ex-CRO)", detail:"Someone who has actually run a trial before — site selection, IRB relationships, enrollment logistics.",
+        effects:{safety:9, regulatory:5, cash:-0.3}, flags:{hire:'clin'}},
+      {label:"Skip the hire, extend runway", detail:"You'll wear all three hats yourself for now. Slower on all fronts, but you keep more cash in the bank for the harder years ahead.",
+        effects:{financial:10}, flags:{hire:'none'}},
+    ]
+  },
+];
+
+const PHASE1_STEPS = [
+  {
+    id:'p1_material', kind:'decision', phase:'PHASE I — R&D & DESIGN',
+    title:"Electrode material",
+    grounding:"Platinum, iridium, and iridium-oxide coatings are the long-established standard, prized for charge-injection capacity and corrosion resistance. Conducting polymers like PEDOT:PSS are newer — better chronic biocompatibility and lower impedance, but a much thinner manufacturing track record at scale.",
+    prompt:"What are your electrode contacts made of?",
+    options:[
+      {label:"Platinum-iridium, proven metal", detail:"Decades of use in neural implants. Well-understood failure modes, reliable to manufacture.",
+        effects:{scientific:5, cash:0}, flags:{material:'ptir', fbrBase:1}},
+      {label:"Iridium-oxide coating", detail:"Higher charge-storage and injection capacity than bare metal, with strong corrosion resistance — but the coating step adds cost and a new failure surface.",
+        effects:{scientific:8, cash:-0.2}, flags:{material:'iroxide', fbrBase:1}},
+      {label:"PEDOT:PSS conducting polymer", detail:"Meaningfully better chronic biocompatibility and lower impedance than bare metal — the tradeoff is a much shorter track record manufacturing it reliably at scale.",
+        effects:{safety:10, scientific:-5}, flags:{material:'pedot', fbrBase:-1}},
+    ]
+  },
+  {
+    id:'p1_substrate', kind:'decision', phase:'PHASE I — R&D & DESIGN',
+    title:"Array architecture",
+    grounding:"Rigid silicon arrays — the Utah Array lineage — are the established, high-yield, easy-to-manufacture choice with over two decades of human safety data. But their stiffness badly mismatches soft brain tissue, which drives the chronic glial scarring that slowly degrades signal over months. Flexible polymer threads (Neuralink's approach) match tissue compliance far better, at the cost of needing a purpose-built robotic inserter and a much harder manufacturing process.",
+    prompt:"Rigid or flexible?",
+    options:[
+      {label:"Rigid silicon microelectrode array", detail:"Proven, high manufacturing yield, well-characterized. Expect gradual signal decay from chronic foreign-body response.",
+        effects:{scientific:5, safety:-10}, flags:{substrate:'rigid', yieldBase:1, fbrBase:1}},
+      {label:"Flexible polymer thread array", detail:"Better long-term tissue compliance and more stable chronic signal — but you'll need custom insertion tooling and yields will be rockier early on.",
+        effects:{safety:14, cash:-0.5}, flags:{substrate:'flexible', yieldBase:-1, fbrBase:-1}},
+    ]
+  },
+  {
+    id:'p1_channels', kind:'decision', phase:'PHASE I — R&D & DESIGN',
+    title:"Channel count target",
+    grounding:"The real spread is wide: Synchron's Stentrode carries about 16 electrodes; Blackrock's Utah Array runs 96–128 per array (up to 1,024 combined); Paradromics' first human implant used 420 electrodes, with 4,000 as a stated future target; Neuralink's N1 runs 1,024 channels and has demonstrated roughly 7–10 bits/second of cursor control. Every added channel multiplies your wireless-bandwidth and power-budget problem.",
+    prompt:"How many channels are you engineering for?",
+    options:[
+      {label:"Low — roughly 16–32 channels", detail:"Simple chip, easy power budget, an easier device to explain to a reviewer. Caps what the device can ever do.",
+        effects:{scientific:-14, regulatory:5, cash:0.5}, flags:{channels:'low'}},
+      {label:"Moderate — roughly 100–400 channels", detail:"The middle of the real field right now. Meaningful bandwidth without the hardest wireless-telemetry problems.",
+        effects:{scientific:6, cash:-0.5}, flags:{channels:'moderate'}},
+      {label:"High — 1,000+ channels", detail:"Cutting-edge bandwidth. Also a much harder chip, wireless link, and heat-dissipation problem, and more implanted hardware near sensitive tissue.",
+        effects:{scientific:20, cash:-1.5, safety:-5}, flags:{channels:'high'}},
+    ]
+  },
+  {
+    id:'p1_decoding', kind:'decision', phase:'PHASE I — R&D & DESIGN',
+    title:"Choose your decoding architecture",
+    grounding:"Raw neural signal isn't a cursor movement or a word — something has to decode it, and where that happens is its own major engineering bet. On-chip decoding sends only a final output wirelessly, sparing enormous bandwidth, but crams real computation into a power- and heat-constrained implant. Off-chip decoding keeps the implant simpler and streams raw signal to external hardware to do the heavy lifting.",
+    prompt:"Where — and how — do you decode the signal?",
+    options:[
+      {label:"On-chip, classical algorithm (e.g. Kalman filter)", detail:"Lean, interpretable, and doesn't need much per-patient training data. It also validates cleanly for a reviewer who wants to understand exactly what the algorithm is doing. Ceiling on accuracy and adaptation to signal drift is lower than a learned model.",
+        effects:{scientific:5, regulatory:8, cash:0.3}, flags:{decoder:'classical'}},
+      {label:"On-chip, deep-learning model", detail:"State-of-the-art accuracy and better adaptation to your own device's signal drift over time. Harder to fit into a power-constrained chip, and a 'black box' decoder is a harder sell in a submission.",
+        effects:{scientific:12, regulatory:-8, cash:-1.0}, flags:{decoder:'deep_onchip'}},
+      {label:"Off-chip (external processing)", detail:"Keeps the implant itself simpler and cooler, and lets you keep improving the decoder in software after the device ships. Costs serious wireless bandwidth and ties the patient to nearby external hardware.",
+        effects:{scientific:3, safety:5, cash:-0.5}, flags:{decoder:'offchip'}},
+    ]
+  },
+  {
+    id:'p1_power', kind:'decision', phase:'PHASE I — R&D & DESIGN',
+    title:"Power & telemetry",
+    grounding:"A percutaneous connector — a physical port through the skin, as classic Utah Array / NeuroPort systems use — is far simpler to engineer, but it's a standing infection vector and tethers the patient to a cable. A fully wireless system (Neuralink's approach) is dramatically better for daily life, but multiplies the RF, power-delivery, and heat-management engineering problem.",
+    prompt:"How does the implant get power and move data?",
+    options:[
+      {label:"Percutaneous (wired) connector", detail:"Simple, well-understood engineering. Chronic infection risk at the skin port, and the patient is physically tethered during use.",
+        effects:{scientific:5, safety:-15, cash:0.5}, flags:{telemetry:'wired'}},
+      {label:"Fully wireless (RF / inductive)", detail:"No infection port, no cable — a real quality-of-life difference for the patient. Considerably harder engineering, and battery or inductive-charging reliability becomes its own long-term question.",
+        effects:{scientific:-5, safety:15, cash:-1.0}, flags:{telemetry:'wireless'}},
+    ]
+  },
+  {
+    id:'p1_manufacturing', kind:'decision', phase:'PHASE I — R&D & DESIGN',
+    title:"Manufacturing partner",
+    grounding:"Building your own cleanroom buys tight quality control and IP ownership at a steep capital cost. A contract fab partner is far cheaper and faster to spin up, at the cost of less direct oversight of your own critical process.",
+    prompt:"Who builds your devices?",
+    options:[
+      {label:"Build an in-house cleanroom", detail:"Expensive and slow to stand up, but you own your process and quality data end to end — a cleaner story for an FDA facility inspection later.",
+        effects:{cash:-2.0, regulatory:5}, flags:{fab:'inhouse', yieldBase:1}},
+      {label:"Contract fab partner", detail:"Cheap and fast to start. You're trusting someone else's process controls, and troubleshooting a yield problem takes longer with a partner in between.",
+        effects:{cash:-0.3}, flags:{fab:'contract', yieldBase:-1}},
+    ]
+  },
+  {
+    id:'p1_animal_model', kind:'decision', phase:'PHASE I — R&D & DESIGN',
+    title:"Animal model progression",
+    grounding:"Rodent studies establish basic safety and feasibility cheaply, but rodent motor cortex doesn't map cleanly onto the reach-and-grasp control a human BCI needs to demonstrate — which is why the field's translational data, from Blackrock's decades of work to Neuralink's own early demonstrations, leans so heavily on non-human primate (NHP) studies before any human filing. A staged rodent-then-NHP path is the textbook 3Rs progression IACUCs and FDA reviewers expect to see; jumping straight to NHP is faster and cheaper in aggregate but draws more scrutiny for skipping the reduction step.",
+    prompt:"What's your preclinical animal model path?",
+    options:[
+      {label:"Staged: rodent studies, then NHP", detail:"Slower, and it costs more in aggregate across both stages. It's also the path reviewers are most comfortable signing off on, and it satisfies the Reduction principle of the 3Rs on its own terms.",
+        effects:{regulatory:15, ethics:10, cash:-1.0}, flags:{animalPath:'staged'}},
+      {label:"Skip directly to NHP", detail:"Faster to translationally-relevant data, and cheaper than running both stages. Expect IACUC and, later, FDA reviewers to ask why you didn't generate rodent data first.",
+        effects:{scientific:5, cash:-0.5, ethics:-15, regulatory:-5}, flags:{animalPath:'direct'}},
+    ]
+  },
+  {
+    id:'p1_study_rigor', kind:'decision', phase:'PHASE I — R&D & DESIGN',
+    title:"Preclinical study design",
+    grounding:"A small, fast, cheap preclinical cohort gets you to an IDE filing sooner. But FDA reviewers routinely send Additional Information requests — real months of delay — when preclinical evidence is underpowered or endpoints weren't pre-specified. A properly powered, pre-registered study costs more up front and produces a package a reviewer can act on the first time.",
+    prompt:"How rigorous is your preclinical study design?",
+    options:[
+      {label:"Minimal, fast cohort", detail:"Gets you to a filing quickly and cheaply. A thin evidence base is the single most common reason for a slow first IDE cycle.",
+        effects:{cash:1.0, scientific:-5, regulatory:-15}, flags:{studyRigor:'minimal'}},
+      {label:"Adequately powered, pre-registered study", detail:"Costs more and takes longer now. Produces a package regulators can actually evaluate cleanly the first time through.",
+        effects:{cash:-1.5, scientific:10, regulatory:15}, flags:{studyRigor:'rigorous'}},
+    ]
+  },
+  {
+    id:'p1_iacuc', kind:'decision', phase:'PHASE I — R&D & DESIGN',
+    title:"Animal welfare investment",
+    grounding:"IACUC oversight is legally mandated for this work, built around the 3Rs — Replacement, Reduction, Refinement. Going beyond minimum compliance (better analgesia protocols, environmental enrichment, independent veterinary oversight, transparent reporting) costs real money, but it reduces both animal suffering and the reputational tail-risk that has followed more than one implant company after a leaked welfare incident. Better-cared-for animals also tend to produce cleaner physiological data — a legitimate scientific argument, not just an ethical one.",
+    prompt:"How do you resource your IACUC protocol?",
+    options:[
+      {label:"Minimum compliance", detail:"Meets the legal bar and nothing more. Cheapest option, and the one most exposed if anything ever becomes public.",
+        effects:{cash:0.5, ethics:-15}, flags:{iacuc:'minimum'}},
+      {label:"Above-minimum welfare investment", detail:"Refined protocols, enrichment, independent vet oversight, and transparent internal reporting. Costs more, and it shows up in cleaner data too.",
+        effects:{cash:-0.8, ethics:20, safety:5}, flags:{iacuc:'above'}},
+    ]
+  },
+];
+
+const PHASE2_STEPS = [
+  { id:'p2_dashboard', kind:'dashboard', phase:'PHASE II — PRECLINICAL CONSEQUENCES', onEnter: phase2OnEnter },
+  {
+    id:'p2_pivots', kind:'multiselect', phase:'PHASE II — CONSEQUENCES & PIVOTS',
+    title:"Pivot before you file",
+    grounding:"Nothing above is final yet. You can spend cash now to mitigate a specific risk before your IDE goes to the FDA — or bank the cash and file with what you already have. Select as many, or as few, as you want.",
+    options:[
+      {label:"Redesign with an anti-fouling coating", detail:"Directly targets chronic foreign-body response and signal stability.", effects:{cash:-0.8, safety:10}},
+      {label:"Run an additional chronic safety extension study", detail:"Buys a longer-duration safety record for your regulatory package.", effects:{cash:-1.2, regulatory:15}},
+      {label:"Hold a pre-submission (Q-Sub) meeting with FDA", detail:"Informal, but real — a chance to de-risk your filing strategy before you commit to it.", effects:{cash:-0.3, regulatory:10}},
+      {label:"Retroactively strengthen your IACUC protocol & disclosure", detail:"Closes the gap if your animal-welfare program was thin.", effects:{cash:-0.5, ethics:12}},
+    ]
+  },
+];
+
+const PHASE3_STEPS = [
+  {
+    id:'p3_geography', kind:'decision', phase:'PHASE III — REGULATORY STRATEGY',
+    title:"Choose your first-in-human geography",
+    grounding:"Where you put your first human patient is itself a regulatory strategy. One of the field's real leaders ran its earliest feasibility work in Australia under a lighter-touch ethics-and-notification process — real human safety and performance data years before it ever filed with the FDA. Other jurisdictions carry very different tradeoffs, and 'more regulated' doesn't always mean 'faster.'",
+    prompt:"Where do you put your first patient?",
+    options:[
+      {label:"United States — FDA IDE", detail:"The most rigorous, most credentialing pathway. Slower to first patient, but every data point already speaks the FDA's language — nothing to bridge or translate later.",
+        effects:{regulatory:10, cash:-0.5}, flags:{geography:'us'}},
+      {label:"Australia — TGA / Clinical Trial Notification", detail:"The real playbook one of the field's leaders used: a lighter-touch process gets you real human data years sooner. The FDA doesn't automatically credit foreign data for a novel high-risk device, though — expect a bridging study before it counts domestically.",
+        effects:{scientific:8, cash:1.0, regulatory:-5}, flags:{geography:'australia'}},
+      {label:"European Union — MDR pathway", detail:"Feels like the safe 'other major regulator' choice — but the EU's post-2021 Medical Device Regulation overhaul made this one of the slower, more evidence-hungry pathways for a novel Class III implant, not the shortcut it once was.",
+        effects:{scientific:2, regulatory:3, cash:-1.5}, flags:{geography:'eu'}},
+      {label:"Run US and Australia in parallel", detail:"Early international data and a domestic IDE track moving at the same time, hedging the downside of either path alone. The most capital-intensive option by a wide margin.",
+        effects:{scientific:8, regulatory:8, cash:-2.5}, flags:{geography:'parallel'}},
+    ]
+  },
+  {
+    id:'p3_efs_endpoint', kind:'decision', phase:'PHASE III — EARLY FEASIBILITY STUDY',
+    title:"Define your primary endpoint",
+    grounding:"The honest bottleneck in BCI trials right now isn't proving a device is safe — it's defining and measuring a genuinely improved patient outcome. Regulators, and increasingly payers, want activities-of-daily-living data from real home use, not just a clean lab demo.",
+    prompt:"What does your feasibility study actually measure?",
+    options:[
+      {label:"Safety-only endpoint, lab-based", detail:"Easier to hit cleanly and faster to run — but you'll likely redo the outcome-measurement work at the pivotal stage anyway.", effects:{regulatory:5, cash:0.3}, flags:{efsEndpoint:'safety'}},
+      {label:"Safety + functional / home-use endpoint", detail:"Harder and slower to design well. It produces the kind of data both the FDA and future payers actually want to see.", effects:{cash:-0.8, regulatory:18}, flags:{efsEndpoint:'functional'}},
+    ]
+  },
+  {
+    id:'p3_efs_site', kind:'decision', phase:'PHASE III — EARLY FEASIBILITY STUDY',
+    title:"Choose your trial footprint",
+    grounding:"A single elite academic center gives you tight quality control and a surgical team that climbs the learning curve fast. Multiple sites enroll faster and generalize better, at the cost of more variability to manage.",
+    prompt:"Where do you run the study?",
+    options:[
+      {label:"Single elite academic site", detail:"Tight control and a fast-improving surgical team — but slower enrollment.", effects:{regulatory:5, scientific:5, cash:-0.3}, flags:{efsSite:'single'}},
+      {label:"Multi-site", detail:"Faster enrollment and better generalizability, more overhead to coordinate.", effects:{regulatory:10, cash:-0.8}, flags:{efsSite:'multi'}},
+    ]
+  },
+  { id:'gate_seriesB', kind:'dashboard', phase:'FUNDING', onEnter:(state)=>{ runFundingGate('Series B', 20, 45, 35); } },
+  {
+    id:'p3_pivotal_designation', kind:'decision', phase:'PHASE III — PIVOTAL TRIAL',
+    title:"Pursue Breakthrough Device Designation?",
+    grounding:"Breakthrough Device status buys more frequent, more senior FDA interaction and priority review — real and valuable. It does not lower the evidence bar. Even the best-funded companies in the field aren't expecting a first PMA before 2027–2028.",
+    prompt:"Do you formally pursue it?",
+    options:[
+      {label:"Yes — pursue Breakthrough Device Designation", detail:"More FDA face-time to de-risk your submission strategy early, at the cost of more prep work per meeting.", effects:{regulatory:15, cash:-0.5}},
+      {label:"No — standard pathway", detail:"Saves the prep overhead. You'll get FDA feedback less often and later.", effects:{cash:0.5}},
+    ]
+  },
+  {
+    id:'p3_pivotal_scale', kind:'decision', phase:'PHASE III — PIVOTAL TRIAL',
+    title:"Size your pivotal trial",
+    grounding:"The same statistical-power tension from Phase I returns here at much higher stakes: a pivotal trial is the evidence base your PMA stands or falls on.",
+    prompt:"Lean or fully powered?",
+    options:[
+      {label:"Lean pivotal — smaller cohort, faster", detail:"Cheaper and quicker. A rare adverse event has real odds of going undetected until after launch.", effects:{cash:2.0, scientific:-10, regulatory:-15, safety:-5}},
+      {label:"Fully powered pivotal", detail:"Expensive and slow — but it's the trial that actually earns a PMA.", effects:{cash:-4.0, scientific:15, regulatory:20}},
+    ]
+  },
+  { id:'gate_seriesC', kind:'dashboard', phase:'FUNDING', onEnter:(state)=>{ runFundingGate('Series C', 50, 120, 45); } },
+  {
+    id:'p3_fda_pathway', kind:'decision', phase:'PHASE III — FDA SUBMISSION',
+    title:"Choose your regulatory pathway",
+    grounding:"There's real precedent for both. A 510(k) clearance exists today for BCI hardware — but only for a narrow, short-duration use (a real 2025 clearance in the field covers 30-day intraoperative placement, not a permanent implant). A chronic, fully-implanted device with no adequate predicate has to go through PMA — the FDA's most rigorous pathway, reserved for high-risk, novel devices.",
+    prompt:"What do you file?",
+    options:[
+      {label:"Narrow 510(k) for short-term / intraoperative use", detail:"Real, achievable, and faster — but it caps what you can ever claim or sell long-term. A beachhead, not your endgame.", effects:{cash:1.5, regulatory:8}, flags:{regPathway:'510k'}},
+      {label:"Full PMA for a chronic, permanent implant", detail:"Slow and expensive, with a real chance of a deficiency letter — but the only path to the device you actually set out to build.", effects:{cash:-3.0}, flags:{regPathway:'pma'}},
+    ]
+  },
+  { id:'fda_outcome', kind:'dashboard', phase:'PHASE III — FDA SUBMISSION', onEnter:(state)=>{ resolveFdaOutcome(state); } },
+  {
+    id:'p3_qc', kind:'decision', phase:'PHASE III — MANUFACTURING SCALE-UP',
+    title:"Set your quality system investment",
+    grounding:"ISO 13485 is the medical-device quality-management standard reviewers and notified bodies actually audit against. Skimping on it is invisible right up until a batch problem turns into a recall.",
+    prompt:"How do you scale production?",
+    options:[
+      {label:"Lean QC, scale fast", detail:"Gets product out the door fastest. A latent batch defect becomes your problem to discover in the field.", effects:{cash:1.0, safety:-10}, flags:{recallRisk:'high'}},
+      {label:"Full ISO 13485 investment", detail:"Slower and pricier to ramp, with far fewer surprises once you're shipping at volume.", effects:{cash:-2.0, safety:15}, flags:{recallRisk:'low'}},
+    ]
+  },
+  {
+    id:'p3_claims', kind:'decision', phase:'PHASE III — COMMERCIAL LAUNCH',
+    title:"Set your marketing posture",
+    grounding:"There's real pressure to move fast on messaging — investors and press reward momentum. Overclaiming ahead of your long-term evidence is also the single most reliable way to trigger a public-trust collapse later, especially if your safety or ethics record has any real soft spots underneath it.",
+    prompt:"How do you talk about the device publicly?",
+    options:[
+      {label:"Aggressive claims, move fast", detail:"Real short-term lift in press and investor enthusiasm. You're writing checks your long-term data may not be able to cash.", effects:{trust:10, financial:15}, flags:{overclaim:true}},
+      {label:"Conservative, evidence-matched claims", detail:"Slower buzz, but nothing here can blow up on you later.", effects:{trust:10}},
+    ]
+  },
+  {
+    id:'p3_reimbursement', kind:'decision', phase:'PHASE III — COMMERCIAL LAUNCH',
+    title:"Set your reimbursement strategy",
+    grounding:"An FDA-approved device that no insurer covers can still be financially out of reach for the patients it was built for — a real, current gap in the field with no clean fix yet.",
+    prompt:"How do you handle payment?",
+    options:[
+      {label:"Invest early in a CMS coverage pathway", detail:"Slower and costlier now. It's what actually makes the device reach patients at scale.", effects:{cash:-1.5, financial:15, trust:5}},
+      {label:"Launch cash-pay, defer reimbursement work", detail:"Faster revenue from patients who can self-pay. Leaves the access gap — and the PR risk that comes with it — unresolved.", effects:{cash:1.0, financial:-8}, flags:{reimbursementDeferred:true}},
+    ]
+  },
+  {
+    id:'p3_event_adverse', kind:'event', phase:'PHASE III — POST-MARKET',
+    title:"A patient reports a complication",
+    grounding:"This is the moment every device company eventually faces. How you handle the first real signal from the field says more about the company than anything in your regulatory file.",
+    prompt:"One implanted patient reports a device-related complication. How do you respond?",
+    options:[
+      {label:"Disclose transparently, pause affected units", detail:"Costly and public immediately — a real hit to momentum. Regulators, and eventually the market, tend to note good-faith handling.", effects:{trust:15, cash:-2.0, regulatory:10}},
+      {label:"Downplay it while investigating quietly", detail:"Cheaper right now, and keeps the story out of the press today. If this surfaces later on its own terms, it will cost far more than it saves.", effects:{financial:5}, flags:{coverup:true}},
+    ]
+  },
+  {
+    id:'p3_event_competitor', kind:'event', phase:'PHASE III — POST-MARKET',
+    title:"A competitor announces a milestone",
+    grounding:"Reflects the real 2026 field — several rival companies' pivotal trials, first human implants, and international approvals have landed within months of each other.",
+    prompt:"A rival lands major news. Your board asks if you should accelerate.",
+    options:[
+      {label:"Hold your evidence bar", detail:"Investors grumble about pace. Nothing about your program's integrity changes.", effects:{regulatory:10, financial:-5}},
+      {label:"Accelerate to match", detail:"Buys some short-term investor goodwill. You are, definitionally, cutting something to get there faster.", effects:{financial:10, safety:-10, regulatory:-5}},
+    ]
+  },
+  { id:'p3_event_reckoning', kind:'dashboard', phase:'PHASE III — POST-MARKET',
+    skipIf:(state)=> !state.flags.coverup,
+    onEnter:(state)=>{ resolveReckoning(state); },
+  },
+  {
+    id:'p3_nextgen', kind:'decision', phase:"PHASE III — WHAT'S NEXT",
+    title:"Plan your next move",
+    grounding:"Every company that makes it this far faces the same fork: keep pushing the platform forward, or bank margin on what you've already proven.",
+    prompt:"Where do you point the company now?",
+    options:[
+      {label:"Reinvest in next-generation R&D", detail:"Higher channel counts, a new indication, a real second act — funded by squeezing this year's margin.", effects:{scientific:10, financial:-10}},
+      {label:"Maximize margin on the current product", detail:"Better runway and investor returns now. The platform stalls until you choose otherwise.", effects:{financial:15, scientific:-5}},
+    ]
+  },
+];
+
+const DEBRIEF_STEP = {id:'debrief', kind:'debrief', phase:'DEBRIEF', title:'Debrief'};
+
+/* ---- Phase II compute + render ---- */
+
+function computeFBR(){
+  const v = state.flags.fbrBase || 0;
+  if(v <= -1) return {level:'Low', color:'var(--signal)', note:"Signal amplitude stays essentially flat across the study window. The softer, better-matched interface is doing exactly what the biocompatibility literature would predict."};
+  if(v >= 1) return {level:'High', color:'var(--danger)', note:"Amplitude drops noticeably by the later chronic timepoints — a classic glial-scarring signature. This is the tradeoff a rigid, bare-metal interface reliably makes."};
+  return {level:'Moderate', color:'var(--amber)', note:"Some measurable amplitude drop at later timepoints — within the normal range for this class of device, but worth tracking into the clinic."};
+}
+function computeYield(){
+  const v = state.flags.yieldBase || 0;
+  if(v >= 2) return {level:'High (~92%)', color:'var(--signal)', note:"Tight in-house process control is paying off in consistent devices off the line."};
+  if(v <= -2) return {level:'Low (~58%)', color:'var(--danger)', note:"A flexible substrate through a contract fab with limited oversight is producing real scrap-rate problems — expect this to show up as cost and delay."};
+  if(v === 1) return {level:'Good (~85%)', color:'var(--signal)', note:"Solid, dependable yield."};
+  if(v === -1) return {level:'Mixed (~70%)', color:'var(--amber)', note:"Workable, but you're leaving some devices on the cutting-room floor."};
+  return {level:'Adequate (~78%)', color:'var(--amber)', note:"Nothing alarming, nothing to brag about."};
+}
+function computeRegPackage(){
+  return state.flags.studyRigor==='rigorous'
+    ? {level:'Strong', color:'var(--signal)', note:"Pre-specified endpoints and adequate power mean this package should hold up to scrutiny on first read."}
+    : {level:'Thin', color:'var(--danger)', note:"A reviewer is likely to come back with an Additional Information request before this is actionable — the most common source of a slow first IDE cycle."};
+}
+function computeEthicsNarrative(){
+  const staged = state.flags.animalPath==='staged';
+  const above = state.flags.iacuc==='above';
+  if(staged && above) return {level:'Strong', color:'var(--signal)', note:"A staged rodent-to-NHP path plus above-minimum welfare investment is close to a textbook 3Rs-aligned program — a genuinely low-risk file from a compliance standpoint."};
+  if(!staged && !above) return {level:'At risk', color:'var(--danger)', note:"Skipping straight to NHP work under a minimum-compliance protocol is the combination most likely to draw scrutiny — from IACUC now, and potentially from press later if it becomes public."};
+  return {level:'Mixed', color:'var(--amber)', note:"One part of the program is solid; the other is the part an auditor would ask about first."};
+}
+function phase2OnEnter(state){
+  const fbr = computeFBR(), yieldR = computeYield(), reg = computeRegPackage(), eth = computeEthicsNarrative();
+  let eff = {cash:0};
+  if(fbr.level==='High'){ eff.safety=(eff.safety||0)-8; eff.scientific=(eff.scientific||0)-3; }
+  if(fbr.level==='Low'){ eff.safety=(eff.safety||0)+5; eff.scientific=(eff.scientific||0)+3; }
+  if(yieldR.level.indexOf('Low')===0){ eff.cash-=0.5; eff.regulatory=(eff.regulatory||0)-3; }
+  if(yieldR.level.indexOf('High')===0){ eff.cash+=0.3; eff.regulatory=(eff.regulatory||0)+3; }
+  if(reg.level==='Strong'){ eff.regulatory=(eff.regulatory||0)+5; } else { eff.regulatory=(eff.regulatory||0)-5; }
+  if(eth.level==='Strong'){ eff.ethics=(eff.ethics||0)+8; } else if(eth.level==='At risk'){ eff.ethics=(eff.ethics||0)-10; state.flags.ethicsRiskHigh=true; }
+  state.flags.p2cascadeDeltas = applyEffects(eff);
+}
+function renderPhase2Dashboard(state){
+  const fbr = computeFBR(), yieldR = computeYield(), reg = computeRegPackage(), eth = computeEthicsNarrative();
+  const rows = [['Foreign-body response / signal stability', fbr],['Manufacturing yield', yieldR],['Regulatory package strength', reg],['Research & IACUC compliance', eth]];
+  let rowsHtml = rows.map(([label,r])=>`
+    <div class="log-item"><span class="lp">${label.toUpperCase()}</span><span class="lc" style="color:${r.color}">${r.level}</span></div>
+    <div style="font-size:13px;color:var(--text-dim);line-height:1.5;margin:-2px 0 10px;">${r.note}</div>
+  `).join('');
+  return `
+  <div class="phase-eyebrow">PHASE II — PRECLINICAL CONSEQUENCES</div>
+  <h2 class="step-title">Your Phase I choices, six months in</h2>
+  <div class="step-card">
+    <div class="grounding"><span class="tag">READOUT</span><span class="body">This is where design decisions stop being abstract. Everything below follows directly, causally, from what you chose in Phase I.</span></div>
+    ${rowsHtml}
+    ${deltaChips(state.flags.p2cascadeDeltas)}
+    <div class="continue-row"><button class="btn" onclick="advance()">Continue to pivot options →</button></div>
+  </div>`;
+}
+
+/* ---- Multiselect (pivots) ---- */
+
+function renderMultiselect(step){
+  let cost = 0;
+  state.pivotSelections.forEach(i=>{ cost += (step.options[i].effects.cash||0); });
+  const projected = Math.round((state.cash+cost)*100)/100;
+  let optsHtml = step.options.map((opt,i)=>{
+    const selected = state.pivotSelections.includes(i);
+    return `<button class="option-card toggle ${selected?'selected':''}" onclick="togglePivot(${i})">
+      <span class="opt-label">${opt.label}</span>
+      <span class="opt-detail">${opt.detail}</span>
+      <span class="opt-tags"><span class="opt-tag cash">${fmtCash(opt.effects.cash)}</span></span>
+    </button>`;
+  }).join('');
+  return `
+  <div class="phase-eyebrow">${step.phase}</div>
+  <h2 class="step-title">${step.title}</h2>
+  <div class="step-card">
+    <div class="grounding"><span class="tag">NOTE</span><span class="body">${step.grounding}</span></div>
+    <div class="options">${optsHtml}</div>
+    <div class="continue-row" style="justify-content:space-between;align-items:center;margin-top:16px;flex-wrap:wrap;gap:10px;">
+      <span class="mono" style="font-size:13px;color:${projected<0?'var(--danger)':'var(--text-dim)'}">Projected cash after filing: ${fmtCash(projected)}</span>
+      <button class="btn" onclick="confirmPivots()">File IDE &amp; proceed →</button>
+    </div>
+  </div>`;
+}
+function togglePivot(i){
+  const idx = state.pivotSelections.indexOf(i);
+  if(idx>=0) state.pivotSelections.splice(idx,1); else state.pivotSelections.push(i);
+  render();
+}
+function confirmPivots(){
+  const step = currentStep();
+  let deltas = {};
+  state.pivotSelections.forEach(i=>{
+    const d = applyEffects(step.options[i].effects);
+    Object.keys(d).forEach(k=>{deltas[k]=(deltas[k]||0)+d[k];});
+    state.log.push({phase:step.phase, title:'Pivot', choice:step.options[i].label});
+  });
+  if(state.pivotSelections.length===0){
+    state.log.push({phase:step.phase, title:'Pivot', choice:'Filed as-is, no pivots taken'});
+  }
+  runFundingGate('Series A', 8, 16, 25);
+  advance();
+}
+
+/* ---- Funding gates ---- */
+
+function compositeScore(){
+  const d = {};
+  SCORE_KEYS.forEach(k=>{ d[k]=displayScore(state.scores[k]); });
+  return (d.scientific*0.9 + d.regulatory*1.1 + d.safety*0.7 + d.ethics*0.5 + d.trust*0.5 + d.financial*0.8) / 4.5;
+}
+function runFundingGate(roundName, lowM, highM, failBelow){
+  const comp = compositeScore();
+  if(comp < failBelow && state.cash < 2){
+    state.gameOver = {
+      title:"The board votes to wind down.",
+      text:`Your ${roundName} process closes without a term sheet — diligence kept surfacing the same weak spots across the data room. With a composite standing of ${Math.round(comp)}/100 and ${fmtCash(state.cash)} left in the account, there's no runway left to fix it. ${state.companyName} shuts its doors.`,
+      reason:'financial'
+    };
+    return;
+  }
+  const scale = clamp(comp/75, 0.4, 1.7);
+  const raise = Math.round((lowM + (highM-lowM)*clamp(comp/85,0.15,1)) * scale * 10)/10;
+  state.cash = Math.round((state.cash + raise)*100)/100;
+  state.log.push({phase:'FUNDING', title:roundName, choice:`Closed at ${fmtCash(raise)} — composite standing ${Math.round(comp)}/100`});
+}
+function renderFundingGateScreen(roundName){
+  return function(state){
+    const lastLog = state.log[state.log.length-1];
+    const raised = lastLog && lastLog.phase==='FUNDING' ? lastLog.choice : '';
+    return `
+    <div class="phase-eyebrow">FUNDING</div>
+    <h2 class="step-title">${roundName} closes</h2>
+    <div class="step-card">
+      <div class="grounding"><span class="tag">RESULT</span><span class="body">${raised}</span></div>
+      <p class="prompt" style="color:var(--text-dim);font-size:14px;">Cash on hand: <span class="mono" style="color:var(--text)">${fmtCash(state.cash)}</span></p>
+      <div class="continue-row"><button class="btn" onclick="advance()">Continue →</button></div>
+    </div>`;
+  };
+}
+
+/* ---- FDA outcome ---- */
+
+function resolveFdaOutcome(state){
+  const path = state.flags.regPathway;
+  const reg = displayScore(state.scores.regulatory);
+  let outcome;
+  if(path==='510k'){
+    outcome = {status:'Cleared', color:'var(--signal)',
+      text:"Your 510(k) clears. It's a narrow win — short-duration, intraoperative use only — but it's real FDA clearance, real revenue, and real proof this team can execute through the agency. Your chronic, fully-implanted device still needs its own PMA down the road."};
+    state.flags.fdaDeltas = applyEffects({regulatory:10, financial:10});
+  } else if(reg >= 60){
+    outcome = {status:'Approved', color:'var(--signal)',
+      text:"Premarket Approval granted. This is the outcome the entire field is racing toward, and your regulatory package — built on staged animal work, a powered pivotal trial, and careful FDA engagement — held up under review."};
+    state.flags.fdaDeltas = applyEffects({regulatory:15, trust:10, financial:5});
+  } else if(reg >= 35){
+    outcome = {status:'Major Deficiency Letter', color:'var(--amber)',
+      text:"The FDA doesn't reject you outright, but the deficiency letter is long — it wants more chronic safety data and a clearer functional-outcome story than you gave it. This is survivable and common. It is not free."};
+    state.flags.fdaDeltas = applyEffects({regulatory:-5, cash:-3.0});
+  } else {
+    state.gameOver = {title:"Clinical hold.",
+      text:`The FDA places ${state.companyName} under a full clinical hold, citing insufficient nonclinical and clinical evidence to support the risk of a permanent implant. For a company your size, a hold isn't a delay — it's the end. Investors who were waiting on this exact decision withdraw within the week.`,
+      reason:'regulatory'};
+    const gn = geographyOutcomeNote(state);
+    if(gn) state.gameOver.text += " " + gn;
+    return;
+  }
+  const geoNote = geographyOutcomeNote(state);
+  if(geoNote) outcome.text += " " + geoNote;
+  state.flags.fdaOutcome = outcome;
+}
+function geographyOutcomeNote(state){
+  const g = state.flags.geography;
+  if(g==='australia') return "The bridging study your Australian data needed is exactly the tax that decision always implied.";
+  if(g==='parallel') return "Running a US track the whole time meant there was no foreign-data gap left to bridge here.";
+  if(g==='eu') return "The EU's heavier evidence bar turned out to be good practice — the package was already built to a standard this review recognized.";
+  return "";
+}
+function renderFdaOutcome(state){
+  const o = state.flags.fdaOutcome;
+  return `
+  <div class="phase-eyebrow">PHASE III — FDA SUBMISSION</div>
+  <h2 class="step-title">Decision: <span style="color:${o.color}">${o.status}</span></h2>
+  <div class="step-card">
+    <div class="grounding"><span class="tag">OUTCOME</span><span class="body">${o.text}</span></div>
+    ${deltaChips(state.flags.fdaDeltas)}
+    <div class="continue-row"><button class="btn" onclick="advance()">Continue →</button></div>
+  </div>`;
+}
+
+/* ---- Reckoning (only if coverup flag set) ---- */
+
+function resolveReckoning(state){
+  const bufferOk = displayScore(state.scores.ethics) >= 65;
+  if(bufferOk){
+    state.flags.reckoning = {text:`Internal emails surface showing you knew about the complication pattern before your public statement said otherwise. It's a genuinely bad week — the press runs the story and the FDA opens an inquiry. But your track record carries real weight here: the parts of your program built on real integrity give regulators and investors a reason to believe this was one bad call rather than a pattern. ${state.companyName} survives, wounded.`};
+    state.flags.reckoningDeltas = applyEffects({trust:-25, regulatory:-15, ethics:-10, cash:-2.5});
+  } else {
+    state.gameOver = {title:"The story breaks.",
+      text:`A whistleblower's internal emails confirm you knew about the complication pattern before your public statement said otherwise. Paired with a thin ethics and safety record built up over the life of the company, there's no benefit of the doubt left to extend. The FDA opens a for-cause inspection. Every investor on the cap table is on the phone by morning. ${state.companyName} does not survive the month.`,
+      reason:'ethics'};
+  }
+}
+function renderReckoning(state){
+  const r = state.flags.reckoning;
+  return `
+  <div class="phase-eyebrow">PHASE III — POST-MARKET</div>
+  <h2 class="step-title">It surfaces</h2>
+  <div class="step-card">
+    <div class="grounding"><span class="tag">CONSEQUENCE</span><span class="body">${r.text}</span></div>
+    ${deltaChips(state.flags.reckoningDeltas)}
+    <div class="continue-row"><button class="btn" onclick="advance()">Continue →</button></div>
+  </div>`;
+}
+
+const DASHBOARD_RENDERERS = {
+  p2_dashboard: renderPhase2Dashboard,
+  gate_seriesB: renderFundingGateScreen('Series B'),
+  gate_seriesC: renderFundingGateScreen('Series C'),
+  fda_outcome: renderFdaOutcome,
+  p3_event_reckoning: renderReckoning,
+};
+
+/* ---- Debrief ---- */
+
+function geographyReferenceNote(state){
+  const g = state.flags.geography;
+  if(g==='australia') return " Your first-in-human choice followed the same script: real human data out of Australia years before a US filing — the exact playbook one of the field's leaders used.";
+  if(g==='parallel') return " Your first-in-human strategy hedged even harder, running a US track and an Australian one at the same time — a rarer, costlier bet than most companies in this space actually make.";
+  if(g==='eu') return " Your first-in-human choice went a different direction than most of the field, leaning on the EU's post-2021 evidence bar rather than the faster international routes other companies have used.";
+  return " Your first-in-human choice was the conservative one too — straight to the FDA, with no foreign data to bridge later.";
+}
+function referencePathText(state){
+  return referencePathModalityText(state) + geographyReferenceNote(state);
+}
+function referencePathModalityText(state){
+  const m = state.flags.modality;
+  if(m==='endovascular') return "Your endovascular path tracks closest to Synchron's real trajectory: trade bandwidth for surgical safety, raise patient capital, and grind through a multi-year feasibility-to-pivotal sequence. Synchron's real feasibility study met its primary safety endpoint, and the company closed a $200M Series D in late 2025 specifically to fund a 2026 pivotal trial — with most industry analysts still not expecting a first PMA before 2027–2028. If your own regulatory score is strong, you're on a very similar clock.";
+  if(m==='invasive' && state.flags.channels==='high') return "Your fully-invasive, high-channel-count path is the highest-bandwidth lane in the field: maximum engineering difficulty, maximum scrutiny, maximum ceiling. The real device in this category — 1,024 electrodes across 128 flexible threads — has demonstrated roughly 7–10 bits/second of cursor control in its first human patients. That bandwidth ceiling is real; so is the foreign-body-response bill that comes due if the substrate and coating choices underneath it weren't built for the long haul.";
+  if(m==='invasive' && state.flags.indication==='speech') return "Your invasive, speech-focused path mirrors the field's speech-restoration leader: a several-hundred-electrode first human implant targeting attempted-speech decoding at a real-world target of roughly 60 words per minute. That company has been openly, publicly critical of competitors' tradeoffs — a reminder that in this field, the technical choices you make in Phase I are also the marketing pitch you'll be defending in public.";
+  if(m==='epicortical') return "Your surface-array path mirrors the field's epicortical strategy: avoid deep tissue penetration, and use a narrower, faster regulatory win — a real 510(k) exists today covering short-duration intraoperative use — as a beachhead while building the evidence base for a full chronic IDE. It's a genuinely different sequencing of risk than the fully-invasive players: revenue and FDA trust earlier, peak bandwidth later.";
+  return "Your non-invasive path sits apart from most of the well-funded field, which has concentrated on invasive and endovascular approaches precisely because scalp EEG can't clear the bandwidth bar for fine motor control. Real non-invasive players have instead built businesses around monitoring and coarse communication rather than competing head-on for the motor-restoration market. That's not a lesser path — but it is a different market than the one the implant leaders are fighting over.";
+}
+function lessons(state){
+  let tips = [];
+  if(state.flags.animalPath==='direct') tips.push("Real IACUCs and FDA reviewers consistently ask companies to justify skipping the rodent stage. You saved calendar time and paid for it in regulatory and ethics standing.");
+  if(state.flags.studyRigor==='minimal') tips.push("An underpowered preclinical study is the single most common reason a first IDE cycle runs long. The cash you saved early came back as delay later.");
+  if(state.flags.overclaim) tips.push("Aggressive early marketing claims boosted your numbers fast — and left you more exposed to exactly the kind of public-trust event that follows a field complication.");
+  if(state.flags.coverup) tips.push("Choosing to downplay the adverse event was survivable only because of ethics standing built up earlier in the company's life. That's not a coincidence — it's the mechanic.");
+  if(state.flags.reimbursementDeferred) tips.push("Deferring reimbursement work is common and understandable — and it's exactly the gap that leaves an approved device out of reach for the patients it was built for.");
+  if(tips.length===0) tips.push("You built a genuinely clean record across research, regulatory, and commercial decisions — the least dramatic path through this industry, and also the rarest one.");
+  return tips;
+}
+/* ---- Run history (localStorage, with artifact storage as an opportunistic upgrade) ---- */
+
+const HIST_PREFIX = 'firstspike_run_';
+const hasArtifactStorage = (typeof window!=='undefined') && !!window.storage && typeof window.storage.get==='function';
+
+function computeGPA(state){
+  const gpaPoints = {A:4.0,'A-':3.7,'B+':3.3,B:3.0,'B-':2.7,'C+':2.3,C:2.0,'C-':1.7,D:1.0,F:0};
+  return SCORE_KEYS.reduce((s,k)=>s+gpaPoints[scoreGrade(Math.round(displayScore(state.scores[k])))],0)/SCORE_KEYS.length;
+}
+function outcomeLabel(reason){
+  if(reason==='financial') return 'Bankrupt';
+  if(reason==='regulatory') return 'Clinical hold';
+  if(reason==='ethics') return 'Ethics collapse';
+  return 'Reached debrief';
+}
+async function recordRunHistory(state){
+  const record = {
+    date: new Date().toISOString(),
+    company: state.companyName,
+    modality: state.flags.modality || 'unknown',
+    outcome: state.gameOver ? state.gameOver.reason : 'completed',
+    compositeGPA: computeGPA(state),
+    cash: state.cash,
+  };
+  const key = HIST_PREFIX + Date.now();
+  try{
+    if(hasArtifactStorage){ await window.storage.set(key, JSON.stringify(record), false); }
+    else { localStorage.setItem(key, JSON.stringify(record)); }
+  } catch(e){ /* storage unavailable — history is a bonus, not core gameplay */ }
+}
+async function loadRunHistory(){
+  const runs = [];
+  try{
+    if(hasArtifactStorage){
+      const list = await window.storage.list(HIST_PREFIX, false);
+      if(list && list.keys){
+        for(const k of list.keys){
+          const r = await window.storage.get(k, false);
+          if(r && r.value) runs.push(JSON.parse(r.value));
+        }
+      }
+    } else {
+      for(let i=0;i<localStorage.length;i++){
+        const k = localStorage.key(i);
+        if(k && k.indexOf(HIST_PREFIX)===0){
+          try{ runs.push(JSON.parse(localStorage.getItem(k))); } catch(e){}
+        }
+      }
+    }
+  } catch(e){}
+  return runs;
+}
+async function clearRunHistory(){
+  try{
+    if(hasArtifactStorage){
+      const list = await window.storage.list(HIST_PREFIX, false);
+      if(list && list.keys) for(const k of list.keys){ await window.storage.delete(k, false); }
+    } else {
+      const toRemove = [];
+      for(let i=0;i<localStorage.length;i++){ const k=localStorage.key(i); if(k && k.indexOf(HIST_PREFIX)===0) toRemove.push(k); }
+      toRemove.forEach(k=>localStorage.removeItem(k));
+    }
+  } catch(e){}
+  populateRunHistory();
+}
+async function populateRunHistory(){
+  const slot = document.getElementById('run-history-slot');
+  if(!slot) return;
+  try{
+    const runs = await loadRunHistory();
+    if(!runs.length){ slot.innerHTML = '<p style="font-size:13px;color:var(--text-faint);">No past runs recorded yet — this is the first.</p>'; return; }
+    runs.sort((a,b)=> new Date(b.date)-new Date(a.date));
+    const rowsHtml = runs.slice(0,12).map(r=>`
+      <div class="log-item">
+        <span class="lp">${new Date(r.date).toLocaleDateString()} · ${r.company}</span>
+        <span class="lc">${r.modality} · ${outcomeLabel(r.outcome)} · GPA ${r.compositeGPA.toFixed(2)}</span>
+      </div>`).join('');
+    slot.innerHTML = `<div class="log-list">${rowsHtml}</div>
+      <div class="continue-row" style="justify-content:flex-start;margin-top:10px;">
+        <button class="btn secondary" onclick="clearRunHistory()">Clear history</button>
+      </div>`;
+  } catch(e){
+    slot.innerHTML = '<p style="font-size:13px;color:var(--text-faint);">Run history isn\'t available in this environment.</p>';
+  }
+}
+
+function renderDebrief(state){
+  const rows = SCORE_KEYS.map(k=>{
+    const v = Math.round(displayScore(state.scores[k]));
+    return `<div class="log-item"><span class="lp">${SCORE_META[k].full.toUpperCase()}</span><span class="lc mono">${v} — ${scoreGrade(v)}</span></div>`;
+  }).join('');
+  const avg = computeGPA(state);
+  const logHtml = state.log.map(l=>`<div class="log-item"><span class="lp">${l.phase}</span><span class="lc">${l.choice}</span></div>`).join('');
+  const tipsHtml = lessons(state).map(t=>`<li style="margin-bottom:10px;line-height:1.55;color:var(--text-dim);">${t}</li>`).join('');
+  return `
+  <div class="phase-eyebrow">DEBRIEF</div>
+  <h2 class="step-title">${state.companyName} — final standing</h2>
+  <div class="step-card">
+    <div class="grounding"><span class="tag">COMPOSITE</span><span class="body">Composite GPA: <b>${avg.toFixed(2)} / 4.0</b></span></div>
+    ${rows}
+    <p style="margin-top:18px;font-size:12px;font-family:var(--font-mono);color:var(--text-faint);letter-spacing:0.06em;">CASH ON HAND: ${fmtCash(state.cash)}</p>
+  </div>
+  <div class="step-card">
+    <h3 style="font-size:16px;margin-bottom:10px;">Your run history</h3>
+    <div id="run-history-slot"><p style="font-size:13px;color:var(--text-faint);">Loading past runs…</p></div>
+  </div>
+  <div class="step-card">
+    <h3 style="font-size:16px;margin-bottom:10px;">Reference path</h3>
+    <p style="font-size:14px;line-height:1.65;color:var(--text-dim);">${referencePathText(state)}</p>
+  </div>
+  <div class="step-card">
+    <h3 style="font-size:16px;margin-bottom:12px;">Lessons from this run</h3>
+    <ul style="margin:0;padding-left:18px;">${tipsHtml}</ul>
+  </div>
+  <div class="step-card">
+    <h3 style="font-size:16px;margin-bottom:6px;">Full decision log</h3>
+    <div class="log-list">${logHtml}</div>
+  </div>
+  <div class="continue-row" style="justify-content:flex-start;">
+    <button class="btn" onclick="location.reload()">Run it again, differently →</button>
+  </div>`;
+}
+
+const SIM_STEPS = [...SETUP_STEPS, ...PHASE1_STEPS, ...PHASE2_STEPS, ...PHASE3_STEPS, DEBRIEF_STEP];
+
+/* =========================================================================
+   FIRST SPIKE — ENGINE
+   ========================================================================= */
+
+const state = {
+  idx:0,
+  companyName:"",
+  scores:{scientific:58, regulatory:55, safety:60, ethics:60, trust:55, financial:60},
+  cash:2.0,
+  flags:{},
+  log:[],
+  gameOver:null,
+  pendingResult:null, // {deltas, text} shown before advancing
+  pivotSelections:[],
+  seed:null,
+  shocks:[],
+  shockCounts:{},
+};
+
+function clamp(n,lo,hi){return Math.max(lo,Math.min(hi,n));}
+
+// Scores accumulate on a wide internal scale (clamped only as a safety net),
+// then get compressed into 0-100 for anything the player sees or any threshold
+// check. Keeps a strong run from a mediocre one even once both are "near the top."
+function displayScore(raw){
+  const x = (raw - 50) / 35;
+  return 100 / (1 + Math.exp(-x));
+}
+
+function applyEffects(effects){
+  const deltas = {};
+  if(!effects) return deltas;
+  Object.keys(effects).forEach(k=>{
+    if(k==='cash'){
+      state.cash = Math.round((state.cash + effects.cash)*100)/100;
+      deltas.cash = effects.cash;
+    } else if(SCORE_KEYS.includes(k)){
+      const before = state.scores[k];
+      state.scores[k] = clamp(before + effects[k], -80, 250);
+      deltas[k] = state.scores[k]-before;
+    }
+  });
+  return deltas;
+}
+
+function applyFlags(flags){
+  if(!flags) return;
+  Object.keys(flags).forEach(k=>{
+    if(k==='fbrBase' || k==='yieldBase'){
+      state.flags[k] = (state.flags[k]||0) + flags[k];
+    } else {
+      state.flags[k]=flags[k];
+    }
+  });
+}
+
+/* =========================================================================
+   RANDOM AFTERSHOCKS — seeded RNG, choice-dependent odds, partial mitigation
+   ========================================================================= */
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+let rng = mulberry32(1);
+function seedRun(seed){ state.seed = seed; rng = mulberry32(seed); }
+
+const SHOCK_CAP = {'PHASE I':2};   // max aftershocks per phase (phases not listed: uncapped)
+const SHOCK_CASH_SCALE = 0.5;        // global dial on cash damage from aftershocks
+
+// Each shock: steps it can follow, optional when(state), base probability p,
+// optional risk(state) adjustment, optional mitigate(state) that halves the hit
+// (never to zero), and the effects applied if it lands.
+const SHOCKS = [
+  {id:'pedot_lot', steps:['p1_material'], when:s=>s.flags.material==='pedot', p:0.30,
+    title:"PEDOT:PSS lot-to-lot variability",
+    text:"Impedance on your polymer-coated contacts varies far more between deposition batches than the datasheet suggested. You re-run characterization on every lot before anything can move forward.",
+    effects:{scientific:-4, cash:-0.3}},
+  {id:'iroxide_delam', steps:['p1_material'], when:s=>s.flags.material==='iroxide', p:0.25,
+    title:"Coating adhesion failures in soak testing",
+    text:"In accelerated saline soak, part of the iridium-oxide film lifts at the contact edges. The coating step needs a process change and a repeat of the soak.",
+    effects:{scientific:-5, cash:-0.3}},
+  {id:'ptir_price', steps:['p1_material'], when:s=>s.flags.material==='ptir', p:0.15,
+    title:"Precious-metal price spike",
+    text:"Platinum-group metal prices jump and your supplier reprices the contact stock mid-quarter. Small in absolute terms, but it lands in a seed-stage budget.",
+    effects:{cash:-0.2}},
+
+  {id:'micromotion', steps:['p1_substrate'], when:s=>s.flags.substrate==='rigid', p:0.30,
+    mitigate:s=>s.flags.material==='pedot', soften:"Your lower-impedance polymer contacts limited how much signal the early damage cost you.",
+    title:"Micromotion damage appears earlier than modeled",
+    text:"Pilot histology shows tissue damage around the rigid shanks sooner than your model predicted. Signal quality is fine for now, but the glial scarring curve you will have to explain later just got steeper.",
+    effects:{safety:-5, scientific:-3}, flags:{fbrBase:1}},
+  {id:'inserter_jam', steps:['p1_substrate'], when:s=>s.flags.substrate==='flexible', p:0.35,
+    title:"Custom inserter keeps jamming",
+    text:"Threads buckle or fail to release on a meaningful share of insertion attempts. Re-machining the inserter head and re-qualifying it eats a quarter of engineering time.",
+    effects:{cash:-0.5, scientific:-3}},
+
+  {id:'thermal', steps:['p1_channels'], when:s=>s.flags.channels==='high', p:0.40,
+    title:"Heat dissipation exceeds the tissue limit",
+    text:"At full channel count the implant runs warmer than the roughly 1 °C rise tissue tolerates. You throttle the front-end and redesign the thermal path.",
+    effects:{scientific:-5, cash:-0.8, safety:-3}},
+  {id:'asic_respin', steps:['p1_channels'], when:s=>s.flags.channels==='moderate', p:0.25,
+    mitigate:s=>s.flags.hire==='chip', soften:"Your ASIC lead caught the bug in pre-silicon verification, so the respin was cheaper.",
+    title:"ASIC tape-out bug forces a respin",
+    text:"First silicon comes back with a bug in the analog front-end bias. A second tape-out costs real money and several months.",
+    effects:{cash:-0.6, scientific:-2}},
+  {id:'underwhelmed', steps:['p1_channels'], when:s=>s.flags.channels==='low', p:0.30,
+    title:"Investors read the spec sheet and shrug",
+    text:"Early investor conversations stall on the channel count. A small device is easier to get through review, but nobody gets excited about a small number.",
+    effects:{financial:-5, trust:-2}},
+
+  {id:'decoder_black_box', steps:['p1_decoding'], when:s=>s.flags.decoder==='deep_onchip', p:0.35,
+    mitigate:s=>s.flags.hire==='reg', soften:"Your regulatory lead had already framed a validation plan for learned decoders.",
+    title:"Black-box decoder draws early FDA skepticism",
+    text:"Informal feedback suggests reviewers want a way to bound the model's behavior under signal drift. You owe them a validation approach before they will evaluate the decoder as designed.",
+    effects:{regulatory:-4, scientific:-3}},
+  {id:'classical_drift', steps:['p1_decoding'], when:s=>s.flags.decoder==='classical', p:0.25,
+    title:"Classical decoder degrades with signal drift",
+    text:"Over multi-week recordings the fixed model falls behind as electrode signals change. Frequent recalibration works but is a real burden for a user.",
+    effects:{scientific:-4}},
+  {id:'rf_dropouts', steps:['p1_decoding'], when:s=>s.flags.decoder==='offchip', p:0.30,
+    title:"Wireless link dropouts corrupt streaming data",
+    text:"Streaming raw signal exposes you to packet loss in a noisy RF environment. Every dropout costs decoder accuracy and a bench cycle to chase down.",
+    effects:{scientific:-3, safety:-2, cash:-0.2}},
+
+  {id:'port_infection', steps:['p1_power'], when:s=>s.flags.telemetry==='wired', p:0.35,
+    title:"Infection at the skin port in the pilot cohort",
+    text:"Two animals develop infection around the percutaneous connector. It is the well-known failure mode of wired implants, now with your name on it.",
+    effects:{safety:-5, ethics:-2, cash:-0.2}},
+  {id:'inductive_heat', steps:['p1_power'], when:s=>s.flags.telemetry==='wireless', p:0.35,
+    title:"Inductive charging heats the implant pocket",
+    text:"Charging efficiency is lower than modeled, and the lost energy shows up as local heating. You cut charging power, which lengthens charge sessions.",
+    effects:{safety:-4, scientific:-3, cash:-0.4}},
+
+  {id:'cleanroom_excursion', steps:['p1_manufacturing'], when:s=>s.flags.fab==='inhouse', p:0.30,
+    title:"Cleanroom particle excursion",
+    text:"A filter failure pushes particle counts out of spec mid-run. You scrap in-process wafers and requalify the room.",
+    effects:{cash:-0.6, scientific:-2}},
+  {id:'foundry_scrap', steps:['p1_manufacturing'], when:s=>s.flags.fab==='contract', p:0.35,
+    title:"Foundry scraps your wafer lot",
+    text:"The partner's process drifts on your lot and by the time you hear about it the wafers are already out of tolerance. You learn how slow troubleshooting through a third party is.",
+    effects:{cash:-0.4}, flags:{yieldBase:-1}},
+
+  {id:'nhp_audit', steps:['p1_animal_model'], when:s=>s.flags.animalPath==='direct', p:0.40,
+    mitigate:s=>s.flags.hire==='clin', soften:"Your clinical operations lead already had the documentation an auditor wanted to see.",
+    title:"Welfare audit questions skipping rodent work",
+    text:"The oversight committee asks why primates were used before any rodent data existed. You answer, but the findings go into the record and slow the program.",
+    effects:{ethics:-5, regulatory:-3, cash:-0.3}},
+  {id:'colony_outbreak', steps:['p1_animal_model'], when:s=>s.flags.animalPath==='staged', p:0.20,
+    title:"Infectious outbreak in the rodent colony",
+    text:"A routine health screen finds a pathogen in the vivarium. Cohorts are culled and rebuilt, and your staged timeline slips.",
+    effects:{cash:-0.3, scientific:-2}},
+
+  {id:'stats_challenge', steps:['p1_study_rigor'], when:s=>s.flags.studyRigor==='minimal', p:0.40,
+    mitigate:s=>s.flags.hire==='reg', soften:"Your regulatory lead flagged the weakness early and framed it honestly.",
+    title:"Outside statistician picks apart your cohort size",
+    text:"A consultant you brought in for a sanity check says the study cannot support the claims you plan to make. The review you were trying to skip is coming anyway.",
+    effects:{regulatory:-4, trust:-2}},
+  {id:'animal_attrition', steps:['p1_study_rigor'], when:s=>s.flags.studyRigor==='rigorous', p:0.30,
+    title:"Attrition thins out the powered cohort",
+    text:"Animals are lost to unrelated illness and early device failures. To keep the study powered you extend enrollment, which costs money and time.",
+    effects:{cash:-0.5, scientific:-2}},
+
+  {id:'whistleblower', steps:['p1_iacuc'], when:s=>s.flags.iacuc==='minimum', p:0.30,
+    risk:s=>s.flags.animalPath==='direct'?0.15:0,
+    title:"A technician raises a welfare concern",
+    text:"A lab technician files an internal complaint about handling practices, and copies it to the oversight office. It is not public, but now it is on paper.",
+    effects:{ethics:-6, trust:-4}, flags:{whistle:1}},
+  {id:'vet_turnover', steps:['p1_iacuc'], when:s=>s.flags.iacuc==='above', p:0.20,
+    title:"Staff veterinarian leaves mid-study",
+    text:"Independent veterinary oversight is only as good as the person doing it. Finding and onboarding a replacement pauses surgical work for a few weeks.",
+    effects:{cash:-0.2, scientific:-1}},
+
+  {id:'founder_bottleneck', steps:['setup_team'], when:s=>s.flags.hire==='none', p:0.40,
+    title:"You become the bottleneck",
+    text:"Every regulatory question, chip decision, and protocol draft routes through you, and things slip. The cash you saved is real, but so is the schedule you lost.",
+    effects:{scientific:-3, regulatory:-3}},
+];
+
+// Low-probability background trouble that can follow any decision in these phases
+const AMBIENT_SHOCKS = [
+  {id:'engineer_poached', phases:['PHASE I'], p:0.10,
+    title:"Key engineer poached by a larger company",
+    text:"A well-funded competitor offers your best mechanical engineer far more than you can match. The knowledge walks out with them.",
+    effects:{scientific:-3, cash:-0.3}},
+  {id:'equipment_failure', phases:['PHASE I'], p:0.10,
+    title:"Critical bench instrument fails",
+    text:"A shared electrophysiology rig dies and the replacement is on backorder. You rent time elsewhere at a premium.",
+    effects:{cash:-0.3}},
+  {id:'grant_delay', phases:['PHASE I'], p:0.10,
+    title:"Grant disbursement delayed",
+    text:"A grant you counted on is held up in administrative review. The money will probably arrive, but not when your payroll needs it.",
+    effects:{financial:-4, cash:-0.2}},
+];
+
+function scaleShockEffects(effects){
+  const out = {};
+  Object.keys(effects).forEach(k=>{
+    const v = effects[k];
+    if(k==='cash') out.cash = Math.round(v*50)/100;                       // halve, keep sign
+    else out[k] = (Math.abs(v) >= 2) ? Math.sign(v)*Math.max(2, Math.round(Math.abs(v)/2)) : v; // floor of 2
+  });
+  return out;
+}
+
+function rollShock(step){
+  if(!step || !step.phase) return null;
+  const phaseKey = step.phase.split(' —')[0];
+  const cap = SHOCK_CAP[phaseKey];
+  if(cap!==undefined && (state.shockCounts[phaseKey]||0) >= cap) return null;
+  const pool = SHOCKS.filter(e=>e.steps.includes(step.id) && (!e.when || e.when(state)))
+    .concat(AMBIENT_SHOCKS.filter(e=>e.phases.includes(phaseKey)));
+  for(const e of pool){
+    const p = clamp(e.p + (e.risk?e.risk(state):0), 0.03, 0.75);
+    if(rng() < p){
+      const mitigated = !!(e.mitigate && e.mitigate(state));
+      const base = mitigated ? scaleShockEffects(e.effects) : e.effects;
+      const effects = Object.assign({}, base);
+      if(effects.cash!==undefined) effects.cash = Math.round(effects.cash*SHOCK_CASH_SCALE*100)/100;
+      const deltas = applyEffects(effects);
+      applyFlags(e.flags);
+      state.shocks.push({id:e.id, step:step.id, title:e.title, mitigated});
+      state.shockCounts[phaseKey] = (state.shockCounts[phaseKey]||0) + 1;
+      return {title:e.title, text:e.text, soften:mitigated?e.soften:null, deltas};
+    }
+  }
+  return null;
+}
+
+function mergeDeltas(a,b){
+  const out = Object.assign({}, a);
+  Object.keys(b||{}).forEach(k=>{ out[k] = (out[k]||0) + b[k]; });
+  return out;
+}
+
+function currentStep(){ return SIM_STEPS[state.idx]; }
+
+function choose(step, option){
+  const deltas = applyEffects(option.effects);
+  applyFlags(option.flags);
+  const shock = (step.kind==='decision') ? rollShock(step) : null;
+  state.log.push({phase:step.phase, title:step.title, choice:option.label, shock:shock?shock.title:null});
+  state.pendingResult = {deltas, text:option.resultText || option.detail, shock};
+  render();
+}
+
+function advance(){
+  state.pendingResult=null;
+  state.pivotSelections=[];
+  const leavingStep = currentStep();
+  if(!state.gameOver && leavingStep && leavingStep.phase && leavingStep.phase.indexOf('PHASE I —')===0 && state.cash <= 0){
+    state.gameOver = {
+      title:"Out of runway.",
+      text:`The seed budget doesn't stretch far enough. ${state.companyName} burns through its initial capital before even finishing Phase I — no working device, no preclinical package, nothing yet to show a new investor. There's no story left to pitch.`,
+      reason:'financial'
+    };
+  }
+  if(!state.gameOver){
+    while(state.idx < SIM_STEPS.length-1){
+      state.idx++;
+      if(!(SIM_STEPS[state.idx].skipIf && SIM_STEPS[state.idx].skipIf(state))) break;
+    }
+  }
+  render();
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+
+function fmtCash(v){
+  const sign = v<0?'-':'';
+  return sign+'$'+Math.abs(v).toFixed(2)+'M';
+}
+
+function scoreGrade(v){
+  if(v>=90) return 'A';
+  if(v>=80) return 'A-';
+  if(v>=73) return 'B+';
+  if(v>=67) return 'B';
+  if(v>=60) return 'B-';
+  if(v>=53) return 'C+';
+  if(v>=47) return 'C';
+  if(v>=40) return 'C-';
+  if(v>=30) return 'D';
+  return 'F';
+}
+
+function renderVitals(){
+  const cashLow = state.cash < 1.5;
+  let gaugesHtml = SCORE_KEYS.map(k=>{
+    const v = Math.round(displayScore(state.scores[k]));
+    const meta = SCORE_META[k];
+    let color = 'var(--signal)';
+    if(v<35) color='var(--danger)'; else if(v<55) color='var(--amber)';
+    return `<div class="gauge" id="gauge-${k}">
+      <div class="dial" style="--pct:${v};--dial-color:${color}"><div class="dial-inner">${v}</div></div>
+      <div class="gauge-label">${meta.label}</div>
+    </div>`;
+  }).join('');
+
+  const totalSteps = SIM_STEPS.length;
+  const pct = Math.min(100, Math.round((state.idx/(totalSteps-1))*100));
+
+  return `
+  <div class="vitals-wrap">
+    <div class="vitals-inner">
+      <div class="vitals-top">
+        <div class="brand"><span class="mark">◆ FIRST SPIKE</span><span class="name">${state.companyName || 'Your Company'}</span></div>
+        <div class="cash-readout">
+          <span class="protocol-tag">${currentStep() ? currentStep().phase : ''}</span>
+          <span>CASH <span class="val ${cashLow?'low':''}">${fmtCash(state.cash)}</span></span>
+        </div>
+      </div>
+      <div class="gauge-row">${gaugesHtml}</div>
+      <div class="progress-track"><div class="progress-fill" style="width:${pct}%"></div></div>
+    </div>
+  </div>`;
+}
+
+function pulseGauges(deltas){
+  if(!deltas) return;
+  Object.keys(deltas).forEach(k=>{
+    if(!SCORE_KEYS.includes(k)) return;
+    const el = document.getElementById('gauge-'+k);
+    if(!el) return;
+    el.classList.add('pulse');
+    if(deltas[k]<0) el.classList.add('down');
+    setTimeout(()=>{el.classList.remove('pulse');el.classList.remove('down');}, 900);
+  });
+}
+
+function deltaChips(deltas){
+  if(!deltas) return '';
+  let chips = [];
+  Object.keys(deltas).forEach(k=>{
+    if(k==='cash'){
+      if(deltas.cash===0) return;
+      chips.push(`<span class="delta-chip ${deltas.cash>0?'pos':'neg'}">CASH ${deltas.cash>0?'+':''}${deltas.cash.toFixed(2)}M</span>`);
+    } else if(SCORE_KEYS.includes(k)){
+      if(deltas[k]===0) return;
+      chips.push(`<span class="delta-chip ${deltas[k]>0?'pos':'neg'}">${SCORE_META[k].label} ${deltas[k]>0?'+':''}${deltas[k]}</span>`);
+    }
+  });
+  return `<div class="delta-row">${chips.join('')}</div>`;
+}
+
+function renderIntro(){
+  const dimCards = SCORE_KEYS.map(k=>{
+    const m = SCORE_META[k];
+    return `<div style="padding:16px 0;border-bottom:1px solid var(--line-soft);">
+      <div style="display:flex;align-items:baseline;gap:10px;margin-bottom:6px;flex-wrap:wrap;">
+        <span class="mono" style="font-size:11px;color:${m.color};letter-spacing:0.08em;border:1px solid ${m.color};border-radius:20px;padding:2px 8px;">${m.label}</span>
+        <span style="font-weight:600;font-size:14.5px;font-family:var(--font-display);">${m.full}</span>
+      </div>
+      <p style="font-size:13.5px;color:var(--text-dim);line-height:1.55;margin:0 0 8px;">${m.desc}</p>
+      <div style="display:flex;flex-direction:column;gap:4px;">
+        <p style="font-size:12.5px;line-height:1.5;margin:0;"><span class="mono" style="color:var(--signal);">↑ RISES</span> <span style="color:var(--text-faint);">— ${m.up}</span></p>
+        <p style="font-size:12.5px;line-height:1.5;margin:0;"><span class="mono" style="color:var(--danger);">↓ FALLS</span> <span style="color:var(--text-faint);">— ${m.down}</span></p>
+      </div>
+    </div>`;
+  }).join('');
+
+  return `
+  <div class="intro-hero">
+    <div class="kicker">Personal simulation · Neurotechnology R&amp;D</div>
+    <h1>FIRST SPIKE</h1>
+    <svg class="trace-svg" viewBox="0 0 800 70" preserveAspectRatio="none">
+      <path d="M0,35 L60,35 L75,10 L90,60 L105,20 L120,35 L200,35 L215,15 L230,50 L245,35 L340,35 L355,8 L370,55 L385,25 L400,35 L500,35 L515,12 L530,58 L545,35 L640,35 L655,18 L670,45 L685,35 L800,35"/>
+    </svg>
+    <p class="sub">You're the founding Lead Research Engineer at a pre-seed brain-computer interface startup. Everything from electrode material to marketing copy runs through you. This walks the full arc — preclinical research and animal studies, device manufacturing, clinical trials, regulatory submission, and commercialization — with real consequences for each call, grounded in how the field actually works in 2026.</p>
+
+    <div class="step-card" style="margin-bottom:18px;">
+      <h3 style="font-size:15px;margin-bottom:4px;">What you're managing</h3>
+      <p style="font-size:13px;color:var(--text-faint);margin-bottom:4px;">Six scores track the company throughout — shown live at the top of every screen once you begin.</p>
+      ${dimCards}
+      <div class="grounding" style="border-left-color:var(--danger);margin-top:20px;margin-bottom:0;">
+        <span class="tag" style="color:var(--danger);">HOW THIS ENDS</span>
+        <span class="body">
+          <p style="margin:0 0 8px;">Three ways the company can fail outright — not just lose points, but end the run:</p>
+          <ul style="margin:0;padding-left:18px;">
+            <li style="margin-bottom:6px;"><b>Run out of money.</b> Your seed budget has to get you through Phase I on its own — burn through it before you're even done with R&D, and there's no story left to pitch a new investor. Later on, each funding round adds its own test: weak track record plus critically low cash means the round doesn't close.</li>
+            <li style="margin-bottom:6px;"><b>Lose the FDA's confidence.</b> Submit for full approval with weak regulatory standing, and a clinical hold can end a startup your size.</li>
+            <li><b>Get caught covering something up.</b> Downplay a real problem instead of disclosing it, and whether you survive depends entirely on the ethical track record you've built by then.</li>
+          </ul>
+        </span>
+      </div>
+    </div>
+
+    <label class="field-label">Name your company</label>
+    <input class="name-field" id="company-name-input" type="text" placeholder="e.g. Threshold Neurotechnologies" maxlength="40">
+    <div class="continue-row" style="justify-content:flex-start;">
+      <button class="btn" onclick="startSim()">Begin →</button>
+    </div>
+  </div>`;
+}
+
+function startSim(){
+  const input = document.getElementById('company-name-input');
+  state.companyName = (input && input.value.trim()) ? input.value.trim() : "Threshold Neurotechnologies";
+  seedRun((Date.now() ^ Math.floor(Math.random()*0x7fffffff)) >>> 0);
+  advance();
+}
+
+function renderDecision(step){
+  let optsHtml = step.options.map((opt,i)=>{
+    return `<button class="option-card" onclick="handleChoice(${state.idx},${i})">
+      <span class="opt-label">${opt.label}</span>
+      <span class="opt-detail">${opt.detail}</span>
+    </button>`;
+  }).join('');
+
+  let resultHtml = '';
+  if(state.pendingResult){
+    resultHtml = `<div class="result-panel">
+      <div class="r-label">RESULT</div>
+      <div class="r-text">${state.pendingResult.text}</div>
+      ${deltaChips(state.pendingResult.deltas)}
+      ${state.pendingResult.shock ? `<div class="shock-panel">
+        <div class="s-label">AFTERSHOCK</div>
+        <div class="s-title">${state.pendingResult.shock.title}</div>
+        <div class="s-text">${state.pendingResult.shock.text}</div>
+        ${state.pendingResult.shock.soften ? `<div class="s-soft">Softened: ${state.pendingResult.shock.soften}</div>` : ''}
+        ${deltaChips(state.pendingResult.shock.deltas)}
+      </div>` : ''}
+      <div class="continue-row"><button class="btn" onclick="advance()">Continue →</button></div>
+    </div>`;
+    optsHtml = step.options.map((opt,i)=>{
+      const chosen = state.log[state.log.length-1] && state.log[state.log.length-1].choice===opt.label;
+      return `<div class="option-card" style="opacity:${chosen?1:0.35};pointer-events:none;">
+        <span class="opt-label">${opt.label}${chosen?' ✓':''}</span>
+        <span class="opt-detail">${opt.detail}</span>
+      </div>`;
+    }).join('');
+  }
+
+  return `
+  <div class="phase-eyebrow">${step.phase}</div>
+  <h2 class="step-title">${step.title}</h2>
+  <div class="step-card">
+    <div class="grounding"><span class="tag">GROUNDING</span><span class="body">${step.grounding}</span></div>
+    <p class="prompt">${step.prompt}</p>
+    <div class="options">${optsHtml}</div>
+  </div>
+  ${resultHtml}`;
+}
+
+function handleChoice(stepIdx, optIdx){
+  const step = SIM_STEPS[stepIdx];
+  choose(step, step.options[optIdx]);
+  const pr = state.pendingResult;
+  pulseGauges(pr.shock ? mergeDeltas(pr.deltas, pr.shock.deltas) : pr.deltas);
+}
+
+function render(){
+  const step = currentStep();
+  const app = document.getElementById('app');
+  let bodyHtml = '';
+
+  if(step.kind==='intro'){
+    bodyHtml = renderIntro();
+    app.innerHTML = bodyHtml;
+    return;
+  }
+
+  if((step.kind==='dashboard' || step.kind==='debrief') && step.onEnter && !state.flags['entered_'+step.id]){
+    state.flags['entered_'+step.id] = true;
+    step.onEnter(state);
+  }
+
+  if(state.gameOver){
+    if(!state.flags.historyRecordedThisRun){
+      state.flags.historyRecordedThisRun = true;
+      recordRunHistory(state);
+    }
+    app.innerHTML = renderVitals() + renderGameOver();
+    return;
+  }
+
+  if(step.kind==='decision' || step.kind==='event'){
+    bodyHtml = renderDecision(step);
+  } else if(step.kind==='dashboard'){
+    bodyHtml = DASHBOARD_RENDERERS[step.id] ? DASHBOARD_RENDERERS[step.id](state) : '<p>...</p>';
+  } else if(step.kind==='multiselect'){
+    bodyHtml = renderMultiselect(step);
+  } else if(step.kind==='debrief'){
+    bodyHtml = renderDebrief(state);
+  }
+
+  app.innerHTML = renderVitals() + '<div class="main-stage">' + bodyHtml + '</div>';
+
+  if(step.kind==='debrief'){
+    if(!state.flags.historyRecordedThisRun){
+      state.flags.historyRecordedThisRun = true;
+      recordRunHistory(state).then(populateRunHistory);
+    } else {
+      populateRunHistory();
+    }
+  }
+}
+
+function renderGameOver(){
+  const g = state.gameOver;
+  return `<div class="main-stage">
+    <div class="phase-eyebrow" style="color:var(--danger)">COMPANY STATUS — TERMINATED</div>
+    <h2 class="step-title">${g.title}</h2>
+    <div class="step-card gameover">
+      <p class="prompt">${g.text}</p>
+    </div>
+    <div class="continue-row"><button class="btn secondary" onclick="location.reload()">Run it again →</button></div>
+  </div>`;
+}
+
+render();
+</script>
+</body>
+</html>
