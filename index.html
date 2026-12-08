@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>First Spike – Intro Video</title>
+<style>
+:root{--bg:#f4f6fb;--fg:#0f1830;--mut:#51607f;--card:#fff;--ac:#0a8f7a;--ac2:#d9482b;--ln:#d5dbe8;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0a0f1e;--fg:#e8ecf7;--mut:#93a0bd;--card:#131b33;--ac:#2fe0c0;--ac2:#ff7a59;--ln:#26314f}}
+:root[data-theme="dark"]{--bg:#0a0f1e;--fg:#e8ecf7;--mut:#93a0bd;--card:#131b33;--ac:#2fe0c0;--ac2:#ff7a59;--ln:#26314f}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--fg);font-family:system-ui,-apple-system,"Segoe UI",sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center}
+#stage{position:relative;width:min(960px,100vw);aspect-ratio:16/9;max-height:80vh;overflow:hidden;background:var(--bg);border:1px solid var(--ln);border-radius:12px}
+.scene{position:absolute;inset:0;padding:5% 6%;display:none;flex-direction:column;justify-content:center;gap:2.2%}
+.scene.on{display:flex}
+.scene>*{opacity:0;transform:translateY(14px);animation:in .7s forwards}
+.scene>*:nth-child(2){animation-delay:.5s}.scene>*:nth-child(3){animation-delay:1s}.scene>*:nth-child(4){animation-delay:1.5s}.scene>*:nth-child(5){animation-delay:2s}
+@keyframes in{to{opacity:1;transform:none}}
+h1{font-size:clamp(28px,6vw,60px);margin:0;letter-spacing:-.02em}
+h2{font-size:clamp(20px,3.6vw,36px);margin:0;color:var(--ac)}
+p,li{font-size:clamp(13px,2vw,21px);line-height:1.45;margin:0;color:var(--fg)}
+.mut{color:var(--mut)}
+.row{display:flex;gap:2%;flex-wrap:wrap}
+.chip{background:var(--card);border:1px solid var(--ln);border-radius:10px;padding:1.2% 2%;font-size:clamp(11px,1.7vw,18px);flex:1 1 28%}
+.chip b{color:var(--ac);display:block;margin-bottom:2px}
+.bad b{color:var(--ac2)}
+.stages{display:flex;gap:1.2%;align-items:stretch}
+.stage{flex:1;background:var(--card);border:1px solid var(--ln);border-top:3px solid var(--ac);border-radius:8px;padding:1.5%;font-size:clamp(10px,1.5vw,16px);opacity:0;animation:in .6s forwards}
+.stage b{display:block;color:var(--ac);margin-bottom:3px}
+.gauge{display:flex;flex-direction:column;gap:4px;font-size:clamp(11px,1.6vw,17px)}
+.bar{height:10px;background:var(--ln);border-radius:5px;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--ac);border-radius:5px;animation:fill 1.6s forwards}
+.gauge.c i{background:var(--ac2)}
+@keyframes fill{to{width:var(--w)}}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:2% 4%}
+svg.spk{width:100%;height:26%}
+svg.spk path{fill:none;stroke:var(--ac);stroke-width:3;stroke-dasharray:1400;stroke-dashoffset:1400;animation:dash 3.5s .3s forwards}
+@keyframes dash{to{stroke-dashoffset:0}}
+#ctl{width:min(960px,100vw);display:flex;align-items:center;gap:10px;padding:10px 4px;box-sizing:border-box}
+#prog{flex:1;height:6px;background:var(--ln);border-radius:3px;cursor:pointer;overflow:hidden}
+#prog i{display:block;height:100%;width:0;background:var(--ac)}
+button{background:var(--card);color:var(--fg);border:1px solid var(--ln);border-radius:8px;padding:6px 12px;font-size:14px;cursor:pointer}
+#cap{font-size:13px;color:var(--mut);min-width:90px;text-align:right}
+</style></head><body>
+<div id="stage"></div>
+<div id="ctl"><button id="pp">⏸ Pause</button><button id="rs">↺</button><div id="prog"><i></i></div><div id="cap"></div></div>
+<script>
+var S=[
+`<svg class="spk" viewBox="0 0 900 120"><path d="M0 70 L120 70 L150 66 L180 72 L210 70 L240 70 L262 10 L282 112 L300 70 L400 70 L430 68 L460 72 L490 70 L520 70 L542 10 L562 112 L580 70 L900 70"/></svg>
+<h1>First Spike</h1>
+<h2>Run a brain-computer interface startup</h2>
+<p class="mut">An interactive simulation of the decisions behind a BCI company, from first prototype to first profit.</p>`,
+
+`<h2>The Background</h2>
+<p>Brain-computer interfaces read neural signals and turn them into action: moving a cursor, a robotic arm, or restoring speech for people who have lost it.</p>
+<p>Building one means passing through lab science, animal studies, human trials, FDA review, manufacturing, and a market with very few buyers who can pay.</p>
+<p class="mut">Most startups in this field never reach the end. This simulation shows you why.</p>`,
+
+`<h2>Your Role</h2>
+<p>You are the <b>Lead Research Engineer</b> of a brand-new BCI company, starting with $2.0M in seed cash and a promising idea.</p>
+<div class="row">
+<div class="chip"><b>You decide</b>What to build, how to test it, and what to disclose.</div>
+<div class="chip"><b>You balance</b>Science, regulators, patient safety, ethics, and cash.</div>
+<div class="chip"><b>You live with</b>Every choice. Each one changes what happens next.</div></div>`,
+
+`<h2>The Journey</h2>
+<div class="stages">
+<div class="stage" style="animation-delay:.4s"><b>1 · Setup</b>Found the company</div>
+<div class="stage" style="animation-delay:.9s"><b>2 · R&amp;D</b>Design the device</div>
+<div class="stage" style="animation-delay:1.4s"><b>3 · Preclinical</b>Face the consequences</div>
+<div class="stage" style="animation-delay:1.9s"><b>4 · Clinical &amp; Commercial</b>Trials, FDA, scale-up</div>
+<div class="stage" style="animation-delay:2.4s"><b>5 · Debrief</b>See how you did</div></div>
+<p class="mut">Early choices ripple forward: a design shortcut in Phase 1 can surface as a crisis in Phase 3.</p>`,
+
+`<h2>The Choices You'll Make</h2>
+<div class="row">
+<div class="chip"><b>Hardware</b>Electrode material (Pt-Ir vs. PEDOT) and array design (rigid vs. flexible).</div>
+<div class="chip"><b>Decoding</b>Classical Kalman on-chip, deep learning on-chip, or off-chip processing.</div>
+<div class="chip"><b>Where to start</b>First-in-human in the US (FDA IDE), Australia, the EU, or US plus Australia.</div></div>
+<div class="row">
+<div class="chip"><b>Manufacturing</b>Yield, scale-up, and what your design makes possible.</div>
+<div class="chip"><b>Ethics</b>Disclose an adverse event or cover it up.</div>
+<div class="chip"><b>Funding</b>Raise money, and meet the gates investors set.</div></div>`,
+
+`<h2>How You're Scored</h2>
+<div class="grid">
+<div class="gauge">Scientific / Engineering Validity<div class="bar"><i style="--w:78%"></i></div></div>
+<div class="gauge">Regulatory / Clinical Rigor<div class="bar"><i style="--w:66%"></i></div></div>
+<div class="gauge">Patient / Subject Safety<div class="bar"><i style="--w:84%"></i></div></div>
+<div class="gauge">Research / Trial Ethics<div class="bar"><i style="--w:72%"></i></div></div>
+<div class="gauge">Public Trust / Reputation<div class="bar"><i style="--w:60%"></i></div></div>
+<div class="gauge c">Financial Runway<div class="bar"><i style="--w:42%"></i></div></div></div>
+<p class="mut">Six live dials. Strong science won't save you if the money or the trust runs out.</p>`,
+
+`<h2>The Ways You Can Lose</h2>
+<p>This is not forgiving. The run can end for real.</p>
+<div class="row">
+<div class="chip bad"><b>Cash hits zero</b>Bankruptcy ends the company.</div>
+<div class="chip bad"><b>Harm and ethics failures</b>Patient safety and honesty matter more than speed.</div>
+<div class="chip bad"><b>Lost trust</b>Regulators and the public can shut you down.</div></div>`,
+
+`<h1>Ready?</h1>
+<h2>Make your first decision.</h2>
+<p class="mut">At the end, a debrief compares your path with real BCI companies and shows your full decision log.</p>`
+];
+var D=[7,8,8,9,10,9,7,7]*1; D=[7000,8000,8500,9000,10000,9000,7000,7000];
+var st=document.getElementById('stage'),cur=-1,t0=0,paused=false,pausedAt=0,total=D.reduce(function(a,b){return a+b},0);
+S.forEach(function(h,i){var d=document.createElement('div');d.className='scene';d.innerHTML=h;st.appendChild(d)});
+var sc=st.children,bar=document.querySelector('#prog i'),cap=document.getElementById('cap');
+function show(i){cur=i;for(var k=0;k<sc.length;k++){sc[k].classList.remove('on')}void st.offsetWidth;sc[i].classList.add('on');cap.textContent=(i+1)+' / '+S.length}
+function startOf(i){var s=0;for(var k=0;k<i;k++)s+=D[k];return s}
+var elapsed=0,last=0;
+function tick(ts){if(!last)last=ts;if(!paused){elapsed+=ts-last}last=ts;
+ if(elapsed>=total){elapsed=total-1;paused=true;document.getElementById('pp').textContent='▶ Play'}
+ var i=0,s=0;while(i<D.length-1&&elapsed>=s+D[i]){s+=D[i];i++}
+ if(i!==cur)show(i);bar.style.width=(elapsed/total*100)+'%';requestAnimationFrame(tick)}
+document.getElementById('pp').onclick=function(){paused=!paused;this.textContent=paused?'▶ Play':'⏸ Pause'};
+document.getElementById('rs').onclick=function(){elapsed=0;cur=-1;paused=false;document.getElementById('pp').textContent='⏸ Pause'};
+document.getElementById('prog').onclick=function(e){var r=this.getBoundingClientRect(),x=(e.clientX-r.left)/r.width,tgt=x*total,i=0,s=0;while(i<D.length-1&&tgt>=s+D[i]){s+=D[i];i++}elapsed=s;cur=-1};
+requestAnimationFrame(tick);
+</script></body></html>
